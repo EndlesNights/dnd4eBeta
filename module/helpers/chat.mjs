@@ -457,8 +457,12 @@ function applyChatCardDamageInner(roll, multiplier, trueDamage = false) {
 		if (length === 0) {
 			damageDealt.push([rollTotalRemain, "physical"]);
 		} else {
+			const sign = Math.sign(rollTotalRemain);
+			const quotient = Math.trunc(rollTotalRemain / length);
+			const remainder = Math.abs(rollTotalRemain - quotient);
 			for (let i = 0; i < length; i++) {
-				damageDealt[i][0] += 0 | rollTotalRemain / length + (i < rollTotalRemain % length);
+				const extra = i < remainder ? 1 : 0;
+				damageDealt[i][0] += quotient + (sign * extra);
 			}
 		}
 	}
