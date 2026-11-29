@@ -28,8 +28,6 @@ export default class ActivatedEffectTemplate extends foundry.abstract.DataModel 
         origin: new StringField({ nullable: true, choices: CONFIG.DND4E.rangeOrigin, label: "DND4E.RANGE.Origin", initial: null }),
         form: new StringField({ nullable: true, choices: CONFIG.DND4E.rangeForm, label: "DND4E.RANGE.Form", initial: null }),
         area: new FormulaField({ nullable: true, initial: null, deterministic: true }),
-				display: new StringField({ nullable: true, initial: null }),
-				displayAbbr: new StringField({ nullable: true, initial: null }),
         useWeapon: new BooleanField({ initial: false, label: "DND4E.RANGE.Inherit" }),
 			}),
 			uses: new SchemaField({
