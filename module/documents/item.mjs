@@ -107,10 +107,14 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 			}
 		}
 
-		// Unset range.useWeapon if required weapon cannot have a range
-		if ((this.type === "power") && ((changed.system?.weaponType === "implement") || (changed.system?.weaponType === "none")) && (this.system.range.useWeapon)) {
-			foundry.utils.setProperty(changed, "system.range.useWeapon", false);
-		}
+		// Unset invalid values if required weapon cannot have a range
+		if (['implement','none'].includes(changed.system?.weaponType)) {
+      if (this.system.range.useWeapon) foundry.utils.setProperty(changed, "system.range.useWeapon", false);
+      if (this.system.range?.form === 'weapon') foundry.utils.setProperty(changed,'system.range.form', null);
+		} else if ((changed.system?.range?.form === 'weapon') && (this.system.range.useWeapon !== true)) {
+      // Otherwise, ensure range.useWeapon to true if range.form is weapon
+      foundry.utils.setProperty(changed,'system.range.useWeapon', true);
+    }
 		// Reset range.form if it becomes invalidated by range.origin change
 		if ((changed.system?.range?.origin) && (!CONFIG.DND4E.rangeOrigin[changed.system.range.origin].valid.includes(this.system.range.form))) {
       const newForm = changed.system.range.origin === 'personal' ? '' : CONFIG.DND4E.rangeOrigin[changed.system.range.origin].valid[0];
@@ -940,30 +944,36 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
       }      
     }
 
-		// Range, action
-		if ("range" in system && system?.consumableType != "ammo" && system?.range?.origin) {
-			try {
-        //Reset weapon form if weapon lacks range
-        if(['implement','none'].includes(system?.weaponType) && system.range?.form === 'weapon') system.range.form = null;
-        //Set "use weapon range" is form is weapon
-        if(system.range?.form === 'weapon') system.range.useWeapon = true;
-				//Range;
+    if ("range" in system && system?.consumableType != "ammo" && system?.range?.origin) {
+      try{
         const rangeData = this.rangeData();
-				if (rangeData) {
-					if (rangeData?.rangeText) labels.range = rangeData.rangeText;
-					if (rangeData?.rangeTextShort) labels.rangeAbbr = rangeData.rangeTextShort;
-					if (rangeData?.rangeValue) labels.rangeValue = rangeData.rangeValue;
-				}
-			} catch(e) {
-				console.error(`Item labels failed for ${itemData.type}: ${itemData.name}. Item data has been dumped to debug. ${e}`);
-				console.debug('ERRORED ITEM DATA:');
-				console.debug(itemData);
-			}
-		}
+        console.debug(rangeData);
+        
+        //Write range text to item data
+        const rangeDisplay = { full: rangeData?.rangeText || '', abbr: rangeData?.rangeTextShort || '', html: rangeData?.rangeHTML || '' };
+        itemData.system.rangeDisplay = rangeDisplay;
+        
+        // Range label
+        try {
+          if (rangeData) {
+            if (rangeData?.rangeText) labels.range = rangeData.rangeText;
+          }
+        } catch(e) {
+          console.error(`Item labels failed for ${itemData.type}: ${itemData.name}. Item data has been dumped to debug. ${e}`);
+          console.debug('ERRORED ITEM DATA:');
+          console.debug(itemData);
+        }
+      } catch(e) {
+        console.error(`Range data failed for ${itemData.type}: ${itemData.name}. Item data has been dumped to debug. ${e}`);
+        console.debug('ERRORED ITEM DATA:');
+        console.debug(itemData);
+      }
+    }
 
 		// Assign labels
 		this.labels = labels;
 		//console.debug(this.labels);
+
 
 		if (this.isOwned) {
 			system.preparedMaxUses = this.preparedMaxUses;
@@ -1411,7 +1421,9 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 	async getChatData(htmlOptions = {}, variance = {}) {
 		const data = foundry.utils.duplicate(this.system);
 		const labels = this.labels;
-
+    //console.debug(this);
+    data.rangeDisplay = this.system.rangeDisplay;
+    //console.debug(data);
 		htmlOptions.rollData = this.getRollData();
 
 		// Item type specific properties
@@ -1848,57 +1860,67 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 		const actorData = this.actor?.getRollData();
     const system = this.system;
     const weaponUse = this.actor ? utils.getWeaponUse(system, this.actor) : null;
-		let rangeData = {};
-      
-    let originString = C.rangeOrigin[system.range.origin].label;
-    let originStringAbbr = C.rangeOrigin[system.range.origin].abbr;
+		let rangeData = { 
+      originString: C.rangeOrigin[system.range.origin].label,
+      originStringAbbr: C.rangeOrigin[system.range.origin].abbr,
+      formString: system.range?.form ? C.rangeForm[system.range.form].label : '',
+      formStringAbbr: system.range?.form ? C.rangeForm[system.range.form].abbr : '',
+      valueString: system.range?.value || '',
+      rangeText: '',
+      rangeTextShort: ''
+    };
     
     if (system.range?.useWeapon) {
       if (weaponUse != null) {
-        let rangeValue = weaponUse.system?.range?.value || '';
+        rangeData.valueString = weaponUse.system?.range?.value || '';
         if (weaponUse.system?.range?.long) {
-          rangeValue += `/${weaponUse.system.range.long}`;
+          rangeData.valueString += `/${weaponUse.system.range.long}`;
         } else {
           if (weaponUse.system.properties.rch) {
-            rangeValue = " 2";
+            rangeData.valueString = " 2";
           } else {
-            rangeValue = " 1";
+            rangeData.valueString = " 1";
           }
         }
-        originString = weaponUse.system.isRanged ? _loc("DND4E.RANGE.Ranged") : _loc("DND4E.RANGE.Melee");
-        originStringAbbr = weaponUse.system.isRanged ? _loc("DND4E.RANGE.ABBR.Ranged") : _loc("DND4E.RANGE.ABBR.Melee");
-        rangeData.rangeText = _loc("DND4E.RANGE.DISPLAY.SingleValue", { origin: originString, value: rangeValue });
-        rangeData.rangeTextShort = _loc("DND4E.RANGE.DISPLAY.SingleValue", { origin: originStringAbbr, value: rangeValue });
-        rangeData.rangeValue = rangeValue;
-        //console.debug(rangeData);
+        rangeData.originString = weaponUse.system.isRanged ? _loc("DND4E.RANGE.Ranged") : _loc("DND4E.RANGE.Melee");
+        rangeData.originStringAbbr = weaponUse.system.isRanged ? _loc("DND4E.RANGE.ABBR.Ranged") : _loc("DND4E.RANGE.ABBR.Melee");
+        rangeData.rangeText = _loc("DND4E.RANGE.DISPLAY.SingleValue", { origin: rangeData.originString, value: rangeData.valueString });
+        rangeData.rangeTextShort = _loc("DND4E.RANGE.DISPLAY.SingleValue", { origin: rangeData.originStringAbbr, value: rangeData.valueString });
       } else {
-        rangeData.rangeText = _loc("DND4E.RANGE.DISPLAY.SingleWeapon", { origin: originString, form: C.rangeForm[system.range.form].label });
-        rangeData.rangeTextShort = _loc("DND4E.RANGE.DISPLAY.SingleWeapon", { origin: originStringAbbr, form: C.rangeForm[system.range.form].abbr });
+        rangeData.rangeText = _loc("DND4E.RANGE.DISPLAY.SingleWeapon", { origin: rangeData.originString, form: rangeData.formString });
+        rangeData.rangeTextShort = _loc("DND4E.RANGE.DISPLAY.SingleWeapon", { origin: rangeData.originStringAbbr, form: rangeData.formStringAbbr });
       }
     } else if (system.range.origin == 'area') {
-      let rangeValue = "";
       let shortRange = system.range?.value || "";
       let longRange = system.range?.long || "";
       if (this.actor && shortRange) {
         shortRange = utils.evaluateFormula(shortRange, actorData, { strict: true, contextName: "shortRange" });
       }
-      rangeValue = shortRange;
+      rangeData.valueString = shortRange;
       if (longRange) {
         if (this.actor) {
           longRange = utils.evaluateFormula(longRange, actorData, { strict: true, contextName: "longRange" });
         }
-      rangeValue += `/${longRange}`;
+        rangeData.valueString += `/${longRange}`;
       }
-      const formValue = system.range?.form ? C.rangeForm[system.range.form].label : '';
-      rangeData.rangeText = _loc("DND4E.RANGE.DISPLAY.Area", { form: formValue, area: system.range?.area || '', range: rangeValue });
-      rangeData.rangeTextShort = _loc("DND4E.RANGE.DISPLAY.ABBR.Area", { form: C.rangeForm[system.range.form].abbr, area: system.range?.area || '', range: rangeValue });
+      rangeData.rangeText = _loc("DND4E.RANGE.DISPLAY.Area", { form: rangeData.formString, area: system.range?.area || '', range: rangeData.valueString });
+      rangeData.rangeTextShort = _loc("DND4E.RANGE.DISPLAY.ABBR.Area", { form: rangeData.formStringAbbr, area: system.range?.area || '', range: rangeData.valueString });
+      rangeData.areaString = system.range?.area || '';
     } else if (system.range.origin == 'close') {
-      const formValue = system.range?.form ? C.rangeForm[system.range.form].label : '';
-      rangeData.rangeText = _loc("DND4E.RANGE.DISPLAY.Close", { form: formValue, range: system.range?.area });
-      rangeData.rangeTextShort = _loc("DND4E.RANGE.DISPLAY.ABBR.Close", { form: C.rangeForm[system.range.form].abbr, range: system.range?.area });
+      rangeData.rangeText = _loc("DND4E.RANGE.DISPLAY.Close", { form: rangeData.formString, range: system.range?.area });
+      rangeData.rangeTextShort = _loc("DND4E.RANGE.DISPLAY.ABBR.Close", { form: rangeData.formStringAbbr, range: system.range?.area });
     } else {
-      rangeData.rangeText = C.rangeOrigin[system.range.origin]?.label || '';
-      rangeData.rangeTextShort = C.rangeOrigin[system.range.origin]?.abbr || '';
+      rangeData.rangeText = `${rangeData.originString} ${rangeData.formString}`;
+      rangeData.rangeTextShort =`${rangeData.originStringAbbr} ${rangeData.formStringAbbr}`;
+    }
+    
+    rangeData.rangeHTML = rangeData.rangeText.replace(rangeData.originString,`<span class="origin">${rangeData.originString}</span>`).replace(rangeData.formString,`<span class="form">${rangeData.formString}</span>`);
+    if (rangeData?.areaString) {
+      rangeData.rangeHTML = rangeData.rangeHTML.replace(rangeData.areaString,`<span class="area">${rangeData.areaString}</span>`);
+      const withinRegex = new RegExp(`(${_loc("DND4E.RANGE.Within")} *)(\\d+)`, 'gi');
+      rangeData.rangeHTML = rangeData.rangeHTML.replace(withinRegex,"<span class=\"within\">$1</span><span class=\"distance\">$2</span>");      
+    } else if (rangeData?.valueString) {
+      rangeData.rangeHTML = rangeData.rangeHTML.replace(rangeData.valueString,`<span class="distance">${rangeData.valueString}</span>`);
     }
 
 		return rangeData;
@@ -2965,20 +2987,17 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 	/* -------------------------------------------- */
 
 	static chatListeners(html) {
-		//html.on('click', '.card-buttons button, .effects-tray button', this._onChatCardAction.bind(this));
 		html.addEventListener("click", (event) => {
 			if (!event.target) return;
 			const el = event.target.closest(".card-buttons button, .effects-tray button");
 			if (el) this._onChatCardAction.call(this, event);
 		});
-		//html.on('click', '.item-name', this._onChatCardToggleContent.bind(this));
 		html.addEventListener("click", (event) => {
 			if (!event.target) return;
 			const el = event.target.closest(".item-name");
 			if (el) this._onChatCardToggleContent.call(this, event);
 		});
 
-		//html.on("click", ".item-name, .collapsible", this._onChatCardEffectCollapsibleToggleContent.bind(this));
 		html.addEventListener("click", (event) => {
 			if (!event.target) return;
 			const el = event.target.closest(".item-name, .collapsible");
