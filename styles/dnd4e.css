@@ -3871,7 +3871,7 @@ input[type="text"].dice-count{
 		-ms-user-select:text;
 		user-select:text;
 	}
-	.item-details span{
+	.item-details>span{
 		margin:1px;
 	}
 	:is(.item-details,.flavour,.item-description)>span,
@@ -3883,9 +3883,15 @@ input[type="text"].dice-count{
 	.flavour{
 		font-style:italic;
 	}
-	.item-details .action+.range-type{
+  .item-details .range .origin{
+    font-weight:bold;
+  }
+  .item-details .range .form{
+    text-transform:lowercase;
+  }
+	/*.item-details .action+.range-type{
 		padding-left:1em;
-	}
+	}*/
 	.item-details :is(.usage,.keywords,.action,.range-type){
 		font-weight:bold;
 	}
