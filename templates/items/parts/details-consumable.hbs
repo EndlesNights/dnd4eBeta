@@ -47,80 +47,107 @@
   </select>
 </div>
 
-<div class="form-group range">
-  <label>{{ localize "DND4E.Range" }}</label>
-  <div class="form-fields item-range">
-    <select name="system.rangeType">
-      {{selectOptions config.rangeTypeNoWeapon selected=system.rangeType labelAttr="label"}}
-    </select>
-    {{#if system.isArea}}
-    <span>{{ localize "DND4E.AreaOf" }}</span>
-    <input type="text" name="system.area" value="{{system.area}}">
-    {{/if}}
-
-    {{#if system.isRange}}
-    {{#if system.isArea}}<span class="range-within-of">{{ localize "DND4E.RangeWithinOf" }}</span>{{/if}}
-
-    {{#unless system.isArea}}
-    <div class="form-fields">
-      {{/unless}}
-
-      <input type="text" name="system.rangePower" data-tooltip="{{ localize 'DND4E.WeaponRangeShort' }}: {{ localize 'DND4E.WeaponRangeShortTip' }}" value="{{system.rangePower}}" data-dtype="String">
-
-      {{#unless system.isArea}}
-      <input class="hidden" type="text" name="system.range.value" value="{{#if system.range.long}}{{system.rangePower}}{{/if}}" data-dtype="String">
-      {{#if (eq system.rangeType 'range')}}
-      <span class="sep">/</span>
-      <input type="text" name="system.range.long" value="{{system.range.long}}" data-tooltip="{{ localize 'DND4E.WeaponRangeLong' }}: {{ localize 'DND4E.WeaponRangeLongTip' }}" placeholder="{{ localize 'DND4E.WeaponRangeLong' }}" data-dtype="String" onClick="this.select();">
-      {{/if}}
-      {{/unless}}
-
-      {{#unless system.isArea}}
-    </div>
-    {{/unless}}
-    {{/if}}
-
-  </div>
-</div>
-
-{{#if system.isArea}}
-<div class="form-group short">
-  <label>{{ localize "DND4E.AutoTarget" }}</label>
-  <div class="form-fields auto-target">
-    <select name="system.autoTarget.mode">
-      {{selectOptions config.autoTargetModes selected=system.autoTarget.mode}}
-    </select>
-    {{#unless system.excludeUserFromTargeting}}
-    <label>{{ localize "DND4E.AutoTargetIncludeSelf" }}</label>
-    <span class="checkbox">
-      <input class="checkbox" type="checkbox" name="system.autoTarget.includeSelf" data-dtype="Boolean" {{checked system.autoTarget.includeSelf}}>
-    </span>
-    {{/unless}}
-  </div>
-</div>
-{{/if}}
-
 {{!-- Limited Uses --}}
-<div class="vertical">
-  <div class="form-group uses-per">
-    <label>{{ localize "DND4E.LimitedUses" }}</label>
-    <div class="form-fields">
-      <input type="text" name="system.uses.value" value="{{system.uses.value}}" data-dtype="Number">
-      <span class="sep"> {{ localize "DND4E.of" }} </span>
-      <input type="text" name="system.uses.max" value="{{system.uses.max}}">
-      <select name="system.uses.per">
-        {{selectOptions config.limitedUsePeriods selected=system.uses.per labelAttr="label"}}
-      </select>
-    </div>
-  </div>
-
-  <div class="form-group right">
-    <label class="checkbox">
+<div class="form-group uses-per">
+  <label>{{ localize "DND4E.LimitedUses" }}</label>
+  <div class="form-fields">
+    <input type="text" name="system.uses.value" value="{{system.uses.value}}" data-dtype="Number">
+    <span class="sep"> {{ localize "DND4E.of" }} </span>
+    <input type="text" name="system.uses.max" value="{{system.uses.max}}">
+    <select class="flex4" name="system.uses.per">
+      {{selectOptions config.limitedUsePeriods selected=system.uses.per labelAttr="label"}}
+    </select>
+    <label class="checkbox right">
       <input type="checkbox" name="system.uses.autoDestroy" {{checked system.uses.autoDestroy}}>
       {{ localize "DND4E.ItemDestroyEmpty" }}
     </label>
   </div>
 </div>
+
+
+<fieldset class="range"> {{!-- RANGE/AREA --}}
+  <legend>{{ localize 'DND4E.RANGE.RangeAndArea' }}</legend>
+
+  <div class="form-group short">
+    <label>{{ localize "DND4E.RANGE.TypeSize" }}</label>
+    <div class="form-fields item-range">
+    
+      {{!-- ORIGIN (melee, close etc) --}}
+      {{formInput systemFields.range.fields.origin value=system.range.origin}}
+      
+      {{!-- FORM (weapon, burst, etc) --}}
+      {{#unless (eq system.range.origin 'personal')}}
+      <select name="system.range.form" class="range-form">
+        {{#if rangeFormRequired}}
+          {{selectOptions rangeForms selected=system.range.form}}
+        {{else}}
+          {{selectOptions rangeForms selected=system.range.form blank=''}}
+        {{/if}}
+      </select>
+      {{/unless}}
+      
+      {{!-- AREA (size of burst/blast) --}}
+      {{#if system.isArea}}
+      {{formInput systemFields.range.fields.area value=system.range.area}}
+      {{/if}}
+      
+      {{!-- RANGE for melee attacks only --}}
+      {{#if (and (eq system.range.origin 'melee') (ne system.range.form 'weapon') (ne system.range.form 'touch'))}}
+      {{formInput systemFields.range.fields.value value=system.range.value}}
+      {{/if}}
+      
+    </div>
+  </div>
+  {{#if (or system.isRange (eq system.range.form 'weapon'))}}
+    <div class="form-group short">
+      <label>{{#if (eq system.range.origin 'area')}}{{ localize "DND4E.RANGE.WithinOf" }}{{else}}{{ localize "DND4E.RANGE.Range" }}{{/if}}</label>
+      <div class="form-fields item-range">
+
+        <div class="form-fields{{#if (eq system.range.form 'weapon')}} locked{{/if}}" data-tooltip="{{localize 'DND4EUI.UseWeaponRangeTip'}}">
+          {{#if (or (and (ne system.weaponType 'implement') (ne system.weaponType 'none')) (eq system.weaponType "meleeRanged") (eq system.weaponType "any") system.range.useWeapon)}}
+          {{formGroup systemFields.range.fields.useWeapon value=system.range.useWeapon localize=true classes="checkbox small" disabled=(eq system.range.form 'weapon')}}
+          {{/if}}
+          {{#if labels.rangeValue}}
+            <span class="replacement">{{#if (or (eq system.range.origin 'variable')(eq system.range.origin 'special'))}}{{labels.range}}{{else}}{{labels.rangeValue}}{{/if}}</span>
+          {{else if system.isRange}}
+            {{#unless system.range.useWeapon}}
+              <input type="text" name="system.range.value" data-tooltip="{{ localize 'DND4E.WeaponRangeShort' }}: {{ localize 'DND4E.WeaponRangeShortTip' }}" value="{{system.range.value}}" data-dtype="String" {{#if system.range.useWeapon}}disabled{{/if}}>
+              <span class="sep">/</span>
+              <input type="text" name="system.range.long" value="{{system.range.long}}" data-tooltip="{{ localize 'DND4E.WeaponRangeLong' }}: {{ localize 'DND4E.WeaponRangeLongTip' }}" placeholder="{{ localize 'DND4E.WeaponRangeLong' }}" data-dtype="String" onClick="this.select();" {{#if system.range.useWeapon}}disabled{{/if}}>
+            {{/unless}}
+          {{/if}}
+        </div>
+
+      </div>
+    </div>
+  {{/if}}
+
+  {{#if system.isArea}}
+  <div class="form-group short">
+    <label>{{ localize "DND4E.AutoTarget" }}</label>
+    <div class="form-fields auto-target">
+      <select name="system.autoTarget.mode">
+        {{selectOptions config.autoTargetModes selected=system.autoTarget.mode}}
+      </select>
+      {{#unless system.excludeUserFromTargeting}}
+      <div class="form-group checkbox small">
+        <label>{{ localize "DND4E.AutoTargetIncludeSelf" }}</label>
+        <div class="form-fields">
+          <input class="checkbox" type="checkbox" name="system.autoTarget.includeSelf" data-dtype="Boolean" {{checked system.autoTarget.includeSelf}}>
+        </div>
+      </div>
+      {{/unless}}
+    </div>
+  </div>
+  {{/if}}
+  
+  {{#if system.effectType.aura}}
+  <div class="form-group short">
+    <label>{{ localize "DND4E.AuraSize" }}</label>
+    <input type="text" name="system.auraSize" value="{{system.auraSize}}" placeholder="{{ localize 'DND4E.AuraSize' }}">
+  </div>
+  {{/if}}
+</fieldset>
 
 {{!-- Consumption --}}
 <div class="form-group uses-per">
