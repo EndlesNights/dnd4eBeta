@@ -1567,8 +1567,8 @@
     "SingleValue": "{origin} {value}",
     "SingleWeaponValue": "{origin} {form} {value}",
     "ABBR": {
-      "Area": "A-{form} {area} ({range})",
-      "Close": "C-{form} {range}"
+      "Area": "A-{form}{area}({range})",
+      "Close": "C-{form}{range}"
     }
   }
 },
