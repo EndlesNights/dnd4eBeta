@@ -732,39 +732,9 @@ export function preparePowerCardData(chatData, actorData = null, attackTotal = n
 	if (tag.length > 0) powerDetail += `<span class="sep">&#10022;</span><span class="keywords">${tag.join(", ")}</span>`;
 
 	powerDetail += `<br /><span class="action">${CONFIG.DND4E.abilityActivationTypes[chatData.actionType].label}</span> <span class="sep">&nbsp;</span>`;
-
-	if (chatData.rangeType === "weapon") {
-		powerDetail += ` <span class="range-type weapon">${CONFIG.DND4E.weaponType[chatData.weaponType]}</span>`;
-		if (chatData.rangePower) powerDetail += ` <span class="range-value">${_rangeValue(chatData.rangePower ?? null, actorData)}</span>`;
-	}
-	else if (chatData.rangeType === "melee") {
-		powerDetail += ` <span class="range-type melee">${_loc("DND4E.Melee")}</span> <span class="range-size">${_rangeValue(chatData.rangePower ?? null, actorData)}</span>`;
-	}
-	else if (chatData.rangeType === "reach") {
-		powerDetail += ` <span class="range-type reach">${_loc("DND4E.rangeReach")}</span> <span class="range-size">${_rangeValue(chatData.rangePower ?? null, actorData)}</span>`;
-	}
-	else if (chatData.rangeType === "range") {
-		powerDetail += ` <span class="range-type ranged">${_loc("DND4E.rangeRanged")}</span> <span class="range-size">${_rangeValue(chatData.rangePower ?? null, actorData)}</span>`;
-		if (chatData.range?.long) powerDetail += `/<span class="range-long">${_rangeValue(chatData.range.long ?? null, actorData)}</span>`;
-	}
-	else if (["closeBurst", "closeBlast"].includes(chatData.rangeType)) {
-		powerDetail += ` <span class="range-type close">${CONFIG.DND4E.rangeType[chatData.rangeType].label}</span> <span class="range-size">${_rangeValue(chatData.area ?? null, actorData)}</span>`;
-	}
-	else if (["rangeBurst", "rangeBlast", "wall"].includes(chatData.rangeType)) {
-		const rangeString = chatData.useWeaponRange ? _loc("DND4E.WeaponRange").toLocaleLowerCase() : chatData.rangePower;
-		powerDetail += ` <span class="range-type area">${CONFIG.DND4E.rangeType[chatData.rangeType].label}</span> <span class="range-size">${_rangeValue(chatData.area ?? null, actorData)}</span> <span class="label-within">${_loc("DND4E.RangeWithin")}</span> <span class="range-within">${rangeString}</span>`;
-	}
-	else if (chatData.rangeType === "personal") {
-		powerDetail += ` <span class="range-type personal">${CONFIG.DND4E.rangeType[chatData.rangeType].label}</span>`;
-	}
-	else if (chatData.rangeType === "special") {
-		powerDetail += ` <span class="range-type special">${CONFIG.DND4E.rangeType[chatData.rangeType].label}</span>`;
-	}
-	else if (chatData.rangeType === "touch") {
-		powerDetail += ` <span class="range-type melee">${_loc("DND4E.Melee")}</span> <span class="range-size touch">${_loc("DND4E.DistTouch")}</span>`;
-	}
-	else {
-		powerDetail += "</span>";
+  
+  if (chatData.rangeDisplay) {
+		powerDetail += ` <span class="range">${chatData.rangeDisplay.html}</span>`;
 	}
 	powerDetail += "</span>";
 	powerDetail += "</div>"; //Close basics
