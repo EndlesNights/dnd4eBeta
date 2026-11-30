@@ -104,9 +104,13 @@
       <div class="form-fields item-range">
 
         <div class="form-fields{{#if (eq system.range.form 'weapon')}} locked{{/if}}" data-tooltip="{{localize 'DND4EUI.UseWeaponRangeTip'}}">
-          {{#if (or (and (ne system.weaponType 'implement') (ne system.weaponType 'none')) (eq system.weaponType "meleeRanged") (eq system.weaponType "any") system.range.useWeapon)}}
+        
+          {{!-- ["Use weapon range" hidden for now, as it can't reconcile with getWeaponUse for consumables. Could be worth making this work at a later stage, as it's not inconceivable to have a consumable based on weapon range.]
+          {{#if (or (and (ne system.weaponType 'implement') (ne system.weaponType 'none')) (eq system.weaponType "meleeRanged") (eq system.weaponType "any") system.range.useWeapon)}}     
           {{formGroup systemFields.range.fields.useWeapon value=system.range.useWeapon localize=true classes="checkbox small" disabled=(eq system.range.form 'weapon')}}
           {{/if}}
+          --}}
+          
           {{#if labels.rangeValue}}
             <span class="replacement">{{#if (or (eq system.range.origin 'variable')(eq system.range.origin 'special'))}}{{labels.range}}{{else}}{{labels.rangeValue}}{{/if}}</span>
           {{else if system.isRange}}
