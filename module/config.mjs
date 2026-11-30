@@ -1629,7 +1629,7 @@ DND4E.rangeForm = {
 	burst: {
 		label: "DND4E.RANGE.Burst",
 		abbr: "DND4E.RANGE.ABBR.Burst",
-		area: {
+		shape: {
 			type: "emanation",
 			radius: "area",
 		},
@@ -1637,7 +1637,7 @@ DND4E.rangeForm = {
 	blast: {
 		label: "DND4E.RANGE.Blast",
 		abbr: "DND4E.RANGE.ABBR.Blast",
-		area: {
+    shape: {
 			type: "rectangle",
 			width: "area",
 			height: "area",
@@ -1646,7 +1646,7 @@ DND4E.rangeForm = {
 	wall: {
 		label: "DND4E.RANGE.Wall",
 		abbr: "DND4E.RANGE.ABBR.Wall",
-		area: {
+		shape: {
 			type: "rectangle",
 			count: "area",
 		},
