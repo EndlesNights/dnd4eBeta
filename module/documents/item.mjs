@@ -947,7 +947,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
     if ("range" in system && system?.consumableType != "ammo" && system?.range?.origin) {
       try{
         const rangeData = this.rangeData();
-        console.debug(rangeData);
+        //console.debug(rangeData);
         
         //Write range text to item data
         const rangeDisplay = { full: rangeData?.rangeText || '', abbr: rangeData?.rangeTextShort || '', html: rangeData?.rangeHTML || '' };
@@ -1938,8 +1938,8 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 	 *  - the Region creation was rejected by preCreate.
 	 */
 	async placeTemplate(options = {}) {
-		if (!this.hasAreaTarget) {
-			const msg = "This item does not have an area target.";
+		if (!this.hasAreaTarget && !this.system.effectType.aura) {
+			const msg = "This item does not have an area target or aura effect.";
 			ui.notifications.error(msg, { console: false });
 			throw new Error(msg);
 		}
@@ -1954,8 +1954,9 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 			ui.notifications.error(msg, { console: false });
 			throw new Error(msg);
 		}
+    
 		const isAura = this.system.effectType.aura;
-		const areaType = isAura ? "aura" : this.system.rangeType;
+		const areaType = isAura ? "aura" : `${this.system.range.origin}${this.system.range.form}`;
 
 		const auraProperties = {
 			type: "emanation",
@@ -1965,14 +1966,13 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 		// Special case
 		if (isAura) options.attachToToken ??= true;
 
-		const { type, count, ...shapeProperties } = isAura ? auraProperties : CONFIG.DND4E.rangeType[areaType].area;
-
-		const shapeCount = typeof count === "string" ? this.system[count] : 1;
+		const { type, count, ...shapeProperties } = isAura ? auraProperties : CONFIG.DND4E.rangeForm[this.system.range.form].shape;
+		const shapeCount = typeof count === "string" ? this.system.range[count] : 1;
 
 		const shapes = Array.fromRange(shapeCount).map(() => {
 			const shapeData = { type, gridBased: true, x: 0, y: 0 };
 			for (const [key, path] of Object.entries(shapeProperties)) {
-				shapeData[key] = utils.evaluateFormula(this.system[path], this.actor?.getRollData(), { strict: true, contextName: "templateData" }) * canvas.dimensions.distancePixels;
+				shapeData[key] = utils.evaluateFormula(this.system.range[path], this.actor?.getRollData(), { strict: true, contextName: "templateData" }) * canvas.dimensions.distancePixels;
 			}
 
 			// Special case
@@ -1986,43 +1986,45 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 					height: tokenInfo.width,
 					shape: tokenInfo.shape,
 				};
-			}
-			switch (this.system.rangeType) {
-				case "closeBlast":
-					shapeData.anchorX = 0.5;
-					shapeData.anchorY = 1;
-					break;
-				case "closeBurst":
-					shapeData.base = {
-						hole: !this.system.autoTarget.includeSelf,
-						type: "token",
-						x: 0,
-						y: 0,
-						width: tokenInfo.width,
-						height: tokenInfo.width,
-						shape: tokenInfo.shape,
-					};
-					break;
-				case "rangeBurst":
-					shapeData.base = {
-						hole: false,
-						type: "rectangle",
-						x: 0,
-						y: 0,
-						width: canvas.dimensions.distancePixels,
-						height: canvas.dimensions.distancePixels,
-						shape: "rectangle",
-						anchorX: 0.5,
-						anchorY: 0.5,
-					};
-					break;
-				case "wall": // Special wall handling since it's a bunch of 1 x 1 spots.
-					shapeData.width ??= canvas.dimensions.distancePixels;
-					shapeData.height ??= canvas.dimensions.distancePixels;
-					shapeData.anchorX = 0.5;
-					shapeData.anchorY = 0.5;
-					break;
-			}
+			} else {
+        switch (areaType) {
+          case "closeblast":
+            shapeData.anchorX = 0.5;
+            shapeData.anchorY = 1;
+            break;
+          case "closeburst":
+            shapeData.base = {
+              hole: !this.system.autoTarget.includeSelf,
+              type: "token",
+              x: 0,
+              y: 0,
+              width: tokenInfo.width,
+              height: tokenInfo.width,
+              shape: tokenInfo.shape,
+            };
+            break;
+          case "areaburst":
+            shapeData.base = {
+              hole: false,
+              type: "rectangle",
+              x: 0,
+              y: 0,
+              width: canvas.dimensions.distancePixels,
+              height: canvas.dimensions.distancePixels,
+              shape: "rectangle",
+              anchorX: 0.5,
+              anchorY: 0.5,
+            };
+            break;
+          case "areawall":
+          case "closewall": // Special wall handling since it's a bunch of 1 x 1 spots.
+            shapeData.width ??= canvas.dimensions.distancePixels;
+            shapeData.height ??= canvas.dimensions.distancePixels;
+            shapeData.anchorX = 0.5;
+            shapeData.anchorY = 0.5;
+            break;
+        }
+      }
 
 			return shapeData;
 		});
