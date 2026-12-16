@@ -49,6 +49,7 @@ export default class ActivatedEffectTemplate extends foundry.abstract.DataModel 
 
   /** @inheritdoc */
   static migrateData(source) {
+    if (!source?.range) return source;
     if (!source.range.hasOwnProperty('origin')) {
       switch (source.rangeType) {
         case 'melee':
