@@ -408,13 +408,13 @@ export default class ActiveEffect4e extends BaseDocumentMixin(foundry.documents.
 			if (["enable", "create"].includes(action)) {
 				if (!this?.actor?.appliedEffects) return;
 				// New stances delete old stances
-				if (this.system.allKeywords.has("stance")) {
+				if (this.system.allKeywords.has("stance") && !effect.flags?.auraeffects?.fromAura) {
 					for (let effect of this.actor.appliedEffects) {
 						if (effect.system.allKeywords.has("stance") && (effect.uuid !== this.uuid)) effect.delete();
 					}
 				}
 				// New polymorph suppresses existing polymorphs
-				if (this.system.allKeywords.has("polymorph")) {
+				if (this.system.allKeywords.has("polymorph") && !effect.flags?.auraeffects?.fromAura) {
 					for (let effect of this.actor.appliedEffects) {
 						if (effect.system.allKeywords.has("polymorph") && (effect.uuid !== this.uuid)) effect.suspend(this.uuid);
 					}
