@@ -310,7 +310,7 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 		const context = await super._prepareContext(options);
 		const itemData = this.item.toObject(false);
 
-		context.labels = this.item.labels;
+		context.labels = await this.item.getLabels();
 		context.config = CONFIG.DND4E;
 
 		// Item Type, Status, and Details
@@ -320,7 +320,7 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 		context.itemType = itemData.type;
 		context.itemTypeLabel = _loc(`TYPES.Item.${itemData.type}`);
 		context.itemStatus = this._getItemStatus(itemData);
-		context.itemProperties = this._getItemProperties(itemData);
+		context.itemProperties = this._getItemProperties(itemData,context.labels);
 
 		context.isPhysical = ("quantity") in itemData.system;
 
@@ -1049,10 +1049,9 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 	 * @returns {Array}
 	 * @private
 	 */
-	_getItemProperties(item) {
-		//console.debug(this.item.labels);
+	_getItemProperties(item,labels) {
+		//console.debug(labels);
 		const props = [];
-		const labels = this.item.labels || {};
 
 		if (item?.type === "weapon") {
 			props.push(`<li class="weapon-summary">${CONFIG.DND4E.weaponTypes[item.system.weaponType]}</li>`);
@@ -1178,7 +1177,7 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 	_updateObject(event, formData) {
 
 		// TODO: This can be removed once 0.7.x is release channel
-		if (!formData.system) formData = foundry.utils.expandObject(formData);
+		//if (!formData.system) formData = foundry.utils.expandObject(formData);
 
 		// Handle Damage Array
 		const damage = formData.system?.damage;

@@ -936,15 +936,13 @@ export default class ActorSheet4e extends foundry.applications.api.HandlebarsApp
 	}
 	/* -------------------------------------------- */
 	/**
-   * A helper method to generate the text for the range of difrent powers
+   * A helper method to generate the text for the range of different powers
    * @param {itemData} itemData
    * @private
    */
 	_preparePowerRangeText(itemData) {
-		const rangeData = this.actor.items.get(itemData._id).rangeData();
-		itemData.system.rangeText = rangeData.rangeText;
-		itemData.system.rangeTextShort = rangeData.rangeTextShort;
-		itemData.system.rangeTextBlock = rangeData.rangeTextBlock;
+    const item = this.actor.items.get(itemData._id);
+		itemData.rangeDisplay = item.getRangeDisplay();
 	}
 	/* -------------------------------------------- */
 
