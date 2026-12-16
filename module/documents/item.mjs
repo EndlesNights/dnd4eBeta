@@ -616,7 +616,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 	}
 
 	/* -------------------------------------------- */
-	/*	Data Preparation							*/
+	/*	Data Preparation							              */
 	/* -------------------------------------------- */
 
 	/**
@@ -625,355 +625,32 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 	/** @inheritdoc */
 	prepareData() {
 		super.prepareData();
+    
 		// Get the Item's data
 		const itemData = this;
-		const system = itemData.system;
-		const actorData = this.actor?.getRollData();
-		const C = CONFIG.DND4E;
-		const labels = {};
+		const system = this.system;   
     
-		// Feature Items
-		if (itemData.type === "feature") {
-			try {
-				if (system?.auraSize) {
-					labels.auraSize = `${_loc("DND4E.Aura")} ${system.auraSize}`;
-				}
-				if (system.featureType === "feat") {
-					let tierName;
-					if (system.level > 20) {
-						tierName = _loc("DND4E.Tier.Epic");
-					} else if (system.level > 10) {
-						tierName = _loc("DND4E.Tier.Paragon");
-					} else {
-						tierName = _loc("DND4E.Tier.Heroic");
-					}
-					labels.tier = _loc("DND4E.Tier.TierName", { tier: tierName });
-				}
-				if (system?.featureSource) {
-					labels.featureSource = `${system.featureSource} ${_loc("DND4E.Feature.Feature")}`;
-				}
-				if (system?.featureGroup) {
-					labels.featureSet = `${system.featureGroup}`;
-				}
-				if (system?.requirements) {
-					labels.PreReqs = `<strong>${_loc("DND4E.Prerequisite")}:</strong> ${system.requirements}`;
-				}
-			} catch(e) {
-				console.error(`Item labels failed for feature: ${itemData.name}. Item data has been dumped to debug. ${e}`);
-				console.debug(itemData);
-			}
-		}
-
-		// Equipment Items
-		else if (itemData.type === "equipment") {
-			try {
-
-				if (system?.armour?.enhance) {
-					let enhString = `${_loc("DND4E.Enhancement")}<br />+${system.armour.enhance}`;
-					if (system.armour.type === "armour") {
-						enhString += ` ${_loc("DND4E.DefAC")}`;
-					} else {
-						enhString += ` ${_loc("DND4E.DefFort")}/${_loc("DND4E.DefRef")}/${_loc("DND4E.DefWil")}`;
-					}
-					labels.enh = enhString;
-				}
-
-				if (system.armour.type == "armour") {
-					labels.armour = system.armour.ac ? `${system.armour.ac} ${_loc("DND4E.AC")}` : "";
-					labels.fort = system.armour.fort ? `${system.armour.fort} ${_loc("DND4E.FORT")}` : "";
-					labels.ref = system.armour.ref ? `${system.armour.ref} ${_loc("DND4E.REF")}` : "";
-					labels.wil = system.armour.wil ? `${system.armour.wil} ${_loc("DND4E.WIL")}` : "";
-					labels.move = system.armour.movePen ? `${_loc("DND4E.Speed")} ${system.armour.movePenValue}` : "";
-					labels.check = system.armour.skillCheck ? `${_loc("DND4E.SkillACPAbbr")} ${system.armour.skillCheckValue}` : "";
-					labels.type = system.armour.subtype != "" ? CONFIG.DND4E.equipmentTypesArmour[system.armour.subtype].label : "";
-				} else {
-					labels.type = ["", "other"].includes(system.armour.type) ? _loc("DND4E.EquipmentWondrousItem") : CONFIG.DND4E.equipmentTypes[system.armour.type].label;
-				}
-
-			} catch(e) {
-				console.error(`Item labels failed for equipment: ${itemData.name}. Item data has been dumped to debug. ${e}`);
-				console.debug(itemData);
-			}
-		}
-
-		// Weapons
-		else if (itemData.type === "weapon") {
-			try {
-        if (["simpleM","militaryM","superiorM","improvM","siegeM","naturalM"].includes(system?.weaponType)){
-          system.rangeType = "melee";
-        } else if (	["simpleR","militaryR","superiorR","improvR","siegeR","naturalR"].includes(system?.weaponType)){
-          system.rangeType = "ranged";
-        } else {
-          system.rangeType = "";
-        }
-        if(system.rangeType === "ranged" || system?.properties.thv || system?.properties.tlg){
-          system.isRanged = true;
-        } else {
-          system.isRanged = false;
-        }
-				if (system.enhance != 0) {
-					labels.enh = `${_loc("DND4E.Enhancement")}<br />+${system.enhance} ${_loc("DND4E.RollsAtkDmg")}`;
-				}
-				for (const [key, value] of Object.entries(system?.properties)) {
-					if (value && !((key == "imp") && (system.weaponType == "implement"))) {
-						const newKey = `props${key}`;
-						labels[newKey] = _loc(CONFIG.DND4E.weaponProperties[key]);
-					}
-				}
-				for (const [key, value] of Object.entries(system?.weaponGroup)) {
-					if (value) {
-						const newKey = `types${key}`;
-						labels[newKey] = _loc(CONFIG.DND4E.weaponGroup[key]);
-					}
-				}
-				if (system.implement != undefined) {
-					for (const [key, value] of Object.entries(system?.implement)) {
-						if (value) {
-							const newKey = `types${key}`;
-							labels[newKey] = _loc(CONFIG.DND4E.implement[key]);
-						}
-					}
-				}
-			} catch(e) {
-				console.error(`Item labels failed for weapon: ${itemData.name}. Item data has been dumped to debug. ${e}`);
-				console.debug(itemData);
-			}
-		}
-
-		// Powers
-		else if (itemData.type === "power") {
-			try {
-				//If an aura has no specified size, infer its size from power area
-				if (system.effectType.aura && !system?.auraSize) system.auraSize = system?.range.area || 0;
-
-				//Summary Line
-				let summaryText = "";
-
-				if (system?.powersourceName && !["feat", "item", "inherent"].includes(system?.powerType)) {
-					summaryText += system.powersourceName;
-				} else if (system?.powerType && (system?.powerType != "inherent")) {
-					summaryText += _loc(C.powerType[system.powerType]);
-				}
-
-				if (system?.powerSubtype && (system.powerSubtype != "other")) {
-					summaryText += ` ${_loc(C.powerSubtype[system.powerSubtype])}`;
-				} else if (["other"].includes(system?.powerSubtype)) {
-					summaryText += ` ${_loc("DND4E.Power")}`;
-				}
-
-				if (system?.level) {
-					summaryText += ` ${system.level}`;
-				} else if (["race", "class"].includes(system?.powerType) && (system.powerSubtype != "feature")) {
-					summaryText += ` ${_loc("DND4E.Feature.Feature")}`;
-				} else if (["feature", "other"].includes(system?.powerType)) {
-					summaryText += ` ${_loc("DND4E.Power")}`;
-				}
-
-				if (summaryText != "") labels.summary = summaryText;
-
-				//Usage
-				if (system.useType) labels.usage = _loc(C.powerUseType[system.useType]);
-
-				//Source
-				if (system?.powersource) labels.source = _loc(C.powerSource[system.powersource]);
-				if (system?.secondPowersource) labels.source2 = _loc(C.powerSource[system.secondPowersource]);
-
-				//Tool Used (Weapon/Implement)
-				if (system?.weaponType === "implement") {
-					labels.toolType = _loc("DND4E.WeaponPropertiesImp");
-				} else if (["melee", "ranged", "meleeRanged"].includes(system?.weaponType)) {
-					labels.toolType = _loc("DND4E.Weapon");
-				} else if (system?.weaponType === "any") {
-					const weaponUse = (itemData.actor ? utils.getWeaponUse(system, itemData.actor) : null);
-					if (weaponUse != null) {
-						if (weaponUse.system?.weaponType === "implement") {
-							labels.toolType = _loc("DND4E.WeaponPropertiesImp");
-						} else {
-							labels.toolType = _loc("DND4E.Weapon");
-						}
-					} else if (system.range.useWeapon) {
-						labels.toolType = _loc("DND4E.Weapon");
-					}
-				}
-			} catch(e) {
-				console.error(`Item labels failed for power: ${itemData.name}. Item data has been dumped to debug. ${e}`);
-				console.debug(itemData);
-			}
-		}
-
-		// Rituals
-		if (itemData.type === "ritual") {
-			if (system?.category) {
-				try {
-					labels.category = `<strong>${_loc("DND4E.Category")}:</strong> ${CONFIG.DND4E.ritualTypes[system.category].label}`;
-				} catch(e) {
-					console.error("Failed to get the category name for this ritual, probably due to an un-migrated item. Manually setting the category should fix this.");
-				}
-			}
-			if (system.consume?.amount && system.consume?.type) {
-				let resourceLabel;
-				if (["ritualcomp", "currency"].includes(system.consume.type)) {
-					const resourceTarget = system.consume.target.split(".")[2];
-					if (system.consume?.type === "ritualcomp") {
-						resourceLabel = DND4E.ritualComponents[resourceTarget];
-					} else if (system.consume?.type === "currency") {
-						resourceLabel = DND4E.currencies[resourceTarget];
-					}
-				}
-				else if (system.consume?.type === "attribute") {
-					const resourceTarget = system.consume.target.split(".")[1];
-
-					if (DND4E.ritualComponents[resourceTarget]) {
-						resourceLabel = DND4E.ritualComponents[resourceTarget];
-					}
-					else if (DND4E.currencyConversion[resourceTarget]) {
-						resourceLabel = DND4E.currencies[resourceTarget];
-					}
-					else if (resourceTarget === "hp") {
-						resourceLabel = _loc("DND4E.HP");
-					}
-					else if (resourceTarget === "surges") {
-						resourceLabel = _loc("DND4E.HealingSurges");
-					}
-				}
-				if (resourceLabel) {
-					labels.component = `<strong>${_loc("DND4E.Component")}:</strong> ${resourceLabel} (${system.consume.amount})`;
-				}
-			}
-			// Duration Label
-			let dur = system.duration || {};
-			if (["inst", "perm"].includes(dur.units)) dur.value = null;
-			labels.duration = dur.value ? `<strong>${_loc("DND4E.Duration")}:</strong> ${[dur.value, C.timePeriods[dur.units]].filterJoin(" ")}` : null;
-
-			// CastTime Label
-			if (system.castTime) {
-				let castTime = system.castTime || {};
-				if (["inst", "perm"].includes(castTime.units)) castTime.value = null;
-				labels.castTime = `<strong>${_loc("DND4E.CastTime")}:</strong> ${[castTime.value, C.timePeriods[castTime.units]].filterJoin(" ")}`;
-			}
-		}
-
-		// fix old healing consumables to migrate them to the new structure
-		else if (itemData.type === "consumable") {
-			// does it have an old damage expression
-			if (system.damage.parts?.length > 0) {
-				if (system.damage.parts.map(d => [...d.type].join(",")).includes("healing") && !system.hit?.healFormula) {
-					system.hit.healFormula = system.damage.parts[0].formula;
-					system.hit.isHealing = true;
-					system.damage.parts = [];
-					system.oldConsumableNeedsUpdate = true;
-					// don't unassign parts here because it will get permanently solved by the update statement
-				}
-				// non healing damage expressions didn't work anyway
-			}
-			if ((system.consumableType == "ammo") && system?.enhance) {
-				labels.enh = `${_loc("DND4E.Enhancement")}<br />+${system.enhance} ${_loc("DND4E.RollsAtkDmg")}`;
-			}
-		}
-
-		// Activated Items other than powers/features
-		if (!["power", "feature"].includes(itemData.type) && (system?.consumableType != "ammo") && ("activation" in system && system?.activation?.type)) {
-
-			// Target Label
-			let tgt = system.target || {};
-			if (["none", "touch", "self"].includes(tgt.units)) tgt.value = null;
-			if (["none", "self"].includes(tgt.type)) {
-				tgt.value = null;
-				tgt.units = null;
-			}
-			labels.target = [tgt.value, C.distanceUnits[tgt.units], C.targetTypes[tgt.type]].filterJoin(" ");
-
-			// Attribute Label
-			if (system.attribute) {
-				const attribute = system.attribute.split(".")[1];
-				if (DND4E.abilities[attribute]) {
-					labels.attribute = `<strong>${_loc("DND4E.Ability")}:</strong> ${_loc(DND4E.abilities[attribute])}`;
-				}
-				else if (DND4E.skills[attribute]) {
-					labels.attribute = `<strong>${_loc("DND4E.Skill")}:</strong> ${DND4E.skills[attribute]?.label}`;
-				}
-			}
-
-			// Recharge Label
-			if (system.recharge?.value) {
-				let chg = system.recharge || {};
-				labels.recharge = `${_loc("DND4E.Recharge")} [${chg.value}${parseInt(chg.value) < 6 ? "+" : ""}]`;
-			}
-		}
-
-		// Damage & Effect Type Keywords
-		try {
-			// DamageTypes
-			if ("damageType" in system) {
-				if (this.getDamageType()) {
-					let damType = [];
-					for (let [damage, d] of Object.entries(this.getDamageType())) {
-						if (d && (damage !== "physical")) {
-							damType.push(`${_loc(DND4E.damageTypes[damage])}`);
-						}
-					}
-					if (damType.length) labels.damageTypes = damType.join(", ");
-				}
-			}
-			//Effect Types
-			if ("effectType" in system) {
-				for (const [key, value] of Object.entries(system.effectType)) {
-					if (value) {
-						const labelKey = `kw${key}`;
-						labels[labelKey] = `${_loc(C.effectTypes[key])}`;
-					}
-				}
-			}
-			//Custom Keywords
-			if (system?.keywordsCustom) {
-				const customKeys = system.keywordsCustom.split(";");
-				customKeys.forEach((item) => {
-					const labelKey = `kw${item}`;
-					labels[labelKey] = item;
-				});
-			}
-		} catch(e) {
-			console.error(`Item labels failed for ${itemData.type}: ${itemData.name}. Item data has been dumped to debug. ${e}`);
-			console.debug(itemData);
-		}
-
-    if(("activation" in system && system?.activation?.type) || system?.actionType){
-      //Action
-      if (system?.actionType) {
-        labels.action = C.abilityActivationTypes[system.actionType].label;
-      }      
-    }
-
-    if ("range" in system && system?.consumableType != "ammo" && system?.range?.origin) {
-      try{
-        const rangeData = this.rangeData();
-        //console.debug(rangeData);
-        
-        //Write range text to item data
-        const rangeDisplay = { full: rangeData?.rangeText || '', abbr: rangeData?.rangeTextShort || '', html: rangeData?.rangeHTML || '' };
-        itemData.system.rangeDisplay = rangeDisplay;
-        
-        // Range label
-        try {
-          if (rangeData) {
-            if (rangeData?.rangeText) labels.range = rangeData.rangeText;
-          }
-        } catch(e) {
-          console.error(`Item labels failed for ${itemData.type}: ${itemData.name}. Item data has been dumped to debug. ${e}`);
-          console.debug('ERRORED ITEM DATA:');
-          console.debug(itemData);
-        }
-      } catch(e) {
-        console.error(`Range data failed for ${itemData.type}: ${itemData.name}. Item data has been dumped to debug. ${e}`);
-        console.debug('ERRORED ITEM DATA:');
-        console.debug(itemData);
+		// Item labels have been moved to their own function, and now run during sheet/card setup. Only logic that isn't strictly for lables remains here.
+    
+		if (itemData.type === "weapon") {
+      if (["simpleM","militaryM","superiorM","improvM","siegeM","naturalM"].includes(system?.weaponType)){
+        system.rangeType = "melee";
+      } else if (	["simpleR","militaryR","superiorR","improvR","siegeR","naturalR"].includes(system?.weaponType)){
+        system.rangeType = "ranged";
+      } else {
+        system.rangeType = "";
+      }
+      if(system.rangeType === "ranged" || system?.properties.thv || system?.properties.tlg){
+        system.isRanged = true;
+      } else {
+        system.isRanged = false;
       }
     }
-
-		// Assign labels
-		this.labels = labels;
-		//console.debug(this.labels);
-
+    
+		if (itemData.type === "power") {
+      //If an aura power has no specified size, infer its size from area
+      if (system.effectType.aura && !system?.auraSize) system.auraSize = system?.range.area || 0;
+    }
 
 		if (this.isOwned) {
 			system.preparedMaxUses = this.preparedMaxUses;
@@ -1410,7 +1087,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 	}
 
 	/* -------------------------------------------- */
-	/*  Chat Cards									*/
+	/*  Chat Cards								                	*/
 	/* -------------------------------------------- */
 
 	/**
@@ -1420,9 +1097,9 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 	 */
 	async getChatData(htmlOptions = {}, variance = {}) {
 		const data = foundry.utils.duplicate(this.system);
-		const labels = this.labels;
+		const labels = await this.getLabels();
     //console.debug(this);
-    data.rangeDisplay = this.system.rangeDisplay;
+    data.rangeDisplay = await this.getRangeDisplay();
     //console.debug(data);
 		htmlOptions.rollData = this.getRollData();
 
@@ -1854,11 +1531,21 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 
 		return bonus;
 	}
-
-	rangeData() {   
+	/* -------------------------------------------------- */
+  
+  /**
+   * Interpret power/consumable range for display purposes
+   * @param {string|number} range
+   * @param {CharacterData} actorData
+   * @returns {number}
+   */
+	async getRangeDisplay() {
+    const system = this.system;
+    
+    if ( !("range" in system && system?.consumableType != "ammo" && system?.range?.origin) ) return null;
+    
 		const C = CONFIG.DND4E;
 		const actorData = this.actor?.getRollData();
-    const system = this.system;
     const weaponUse = this.actor ? utils.getWeaponUse(system, this.actor) : null;
 		let rangeData = { 
       originString: C.rangeOrigin[system.range.origin].label,
@@ -1926,7 +1613,340 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 		return rangeData;
 	}
 
-	/* -------------------------------------------------- */
+  /**
+   * Generate "property" type labels for item sheet and power card
+   * @param {string|number} range
+   * @param {CharacterData} actorData
+   * @returns {number}
+   */
+  async getLabels() {
+		// Get the Item's data
+		const itemData = this;
+		const system = itemData.system;
+		const actorData = this.actor?.getRollData();
+		const C = CONFIG.DND4E;
+		const labels = {};
+    
+		// Feature Items
+		if (itemData.type === "feature") {
+			try {
+				if (system?.auraSize) {
+					labels.auraSize = `${_loc("DND4E.Aura")} ${system.auraSize}`;
+				}
+				if (system.featureType === "feat") {
+					let tierName;
+					if (system.level > 20) {
+						tierName = _loc("DND4E.Tier.Epic");
+					} else if (system.level > 10) {
+						tierName = _loc("DND4E.Tier.Paragon");
+					} else {
+						tierName = _loc("DND4E.Tier.Heroic");
+					}
+					labels.tier = _loc("DND4E.Tier.TierName", { tier: tierName });
+				}
+				if (system?.featureSource) {
+					labels.featureSource = `${system.featureSource} ${_loc("DND4E.Feature.Feature")}`;
+				}
+				if (system?.featureGroup) {
+					labels.featureSet = `${system.featureGroup}`;
+				}
+				if (system?.requirements) {
+					labels.PreReqs = `<strong>${_loc("DND4E.Prerequisite")}:</strong> ${system.requirements}`;
+				}
+			} catch(e) {
+				console.error(`Item labels failed for feature: ${itemData.name}. Item data has been dumped to debug. ${e}`);
+				console.debug(itemData);
+			}
+		}
+
+		// Equipment Items
+		else if (itemData.type === "equipment") {
+			try {
+
+				if (system?.armour?.enhance) {
+					let enhString = `${_loc("DND4E.Enhancement")}<br />+${system.armour.enhance}`;
+					if (system.armour.type === "armour") {
+						enhString += ` ${_loc("DND4E.DefAC")}`;
+					} else {
+						enhString += ` ${_loc("DND4E.DefFort")}/${_loc("DND4E.DefRef")}/${_loc("DND4E.DefWil")}`;
+					}
+					labels.enh = enhString;
+				}
+
+				if (system.armour.type == "armour") {
+					labels.armour = system.armour.ac ? `${system.armour.ac} ${_loc("DND4E.AC")}` : "";
+					labels.fort = system.armour.fort ? `${system.armour.fort} ${_loc("DND4E.FORT")}` : "";
+					labels.ref = system.armour.ref ? `${system.armour.ref} ${_loc("DND4E.REF")}` : "";
+					labels.wil = system.armour.wil ? `${system.armour.wil} ${_loc("DND4E.WIL")}` : "";
+					labels.move = system.armour.movePen ? `${_loc("DND4E.Speed")} ${system.armour.movePenValue}` : "";
+					labels.check = system.armour.skillCheck ? `${_loc("DND4E.SkillACPAbbr")} ${system.armour.skillCheckValue}` : "";
+					labels.type = system.armour.subtype != "" ? CONFIG.DND4E.equipmentTypesArmour[system.armour.subtype].label : "";
+				} else {
+					labels.type = ["", "other"].includes(system.armour.type) ? _loc("DND4E.EquipmentWondrousItem") : CONFIG.DND4E.equipmentTypes[system.armour.type].label;
+				}
+
+			} catch(e) {
+				console.error(`Item labels failed for equipment: ${itemData.name}. Item data has been dumped to debug. ${e}`);
+				console.debug(itemData);
+			}
+		}
+
+		// Weapons
+		else if (itemData.type === "weapon") {
+			try {
+				if (system.enhance != 0) {
+					labels.enh = `${_loc("DND4E.Enhancement")}<br />+${system.enhance} ${_loc("DND4E.RollsAtkDmg")}`;
+				}
+				for (const [key, value] of Object.entries(system?.properties)) {
+					if (value && !((key == "imp") && (system.weaponType == "implement"))) {
+						const newKey = `props${key}`;
+						labels[newKey] = _loc(CONFIG.DND4E.weaponProperties[key]);
+					}
+				}
+				for (const [key, value] of Object.entries(system?.weaponGroup)) {
+					if (value) {
+						const newKey = `types${key}`;
+						labels[newKey] = _loc(CONFIG.DND4E.weaponGroup[key]);
+					}
+				}
+				if (system.implement != undefined) {
+					for (const [key, value] of Object.entries(system?.implement)) {
+						if (value) {
+							const newKey = `types${key}`;
+							labels[newKey] = _loc(CONFIG.DND4E.implement[key]);
+						}
+					}
+				}
+			} catch(e) {
+				console.error(`Item labels failed for weapon: ${itemData.name}. Item data has been dumped to debug. ${e}`);
+				console.debug(itemData);
+			}
+		}
+
+		// Powers
+		else if (itemData.type === "power") {
+			try {
+				//Summary Line
+				let summaryText = "";
+
+				if (system?.powersourceName && !["feat", "item", "inherent"].includes(system?.powerType)) {
+					summaryText += system.powersourceName;
+				} else if (system?.powerType && (system?.powerType != "inherent")) {
+					summaryText += _loc(C.powerType[system.powerType]);
+				}
+
+				if (system?.powerSubtype && (system.powerSubtype != "other")) {
+					summaryText += ` ${_loc(C.powerSubtype[system.powerSubtype])}`;
+				} else if (["other"].includes(system?.powerSubtype)) {
+					summaryText += ` ${_loc("DND4E.Power")}`;
+				}
+
+				if (system?.level) {
+					summaryText += ` ${system.level}`;
+				} else if (["race", "class"].includes(system?.powerType) && (system.powerSubtype != "feature")) {
+					summaryText += ` ${_loc("DND4E.Feature.Feature")}`;
+				} else if (["feature", "other"].includes(system?.powerType)) {
+					summaryText += ` ${_loc("DND4E.Power")}`;
+				}
+
+				if (summaryText != "") labels.summary = summaryText;
+
+				//Usage
+				if (system.useType) labels.usage = _loc(C.powerUseType[system.useType]);
+
+				//Source
+				if (system?.powersource) labels.source = _loc(C.powerSource[system.powersource]);
+				if (system?.secondPowersource) labels.source2 = _loc(C.powerSource[system.secondPowersource]);
+
+				//Tool Used (Weapon/Implement)
+				if (system?.weaponType === "implement") {
+					labels.toolType = _loc("DND4E.WeaponPropertiesImp");
+				} else if (["melee", "ranged", "meleeRanged"].includes(system?.weaponType)) {
+					labels.toolType = _loc("DND4E.Weapon");
+				} else if (system?.weaponType === "any") {
+					const weaponUse = (itemData.actor ? utils.getWeaponUse(system, itemData.actor) : null);
+					if (weaponUse != null) {
+						if (weaponUse.system?.weaponType === "implement") {
+							labels.toolType = _loc("DND4E.WeaponPropertiesImp");
+						} else {
+							labels.toolType = _loc("DND4E.Weapon");
+						}
+					} else if (system.range.useWeapon) {
+						labels.toolType = _loc("DND4E.Weapon");
+					}
+				}
+			} catch(e) {
+				console.error(`Item labels failed for power: ${itemData.name}. Item data has been dumped to debug. ${e}`);
+				console.debug(itemData);
+			}
+		}
+
+		// Rituals
+		if (itemData.type === "ritual") {
+			if (system?.category) {
+				try {
+					labels.category = `<strong>${_loc("DND4E.Category")}:</strong> ${CONFIG.DND4E.ritualTypes[system.category].label}`;
+				} catch(e) {
+					console.error("Failed to get the category name for this ritual, probably due to an un-migrated item. Manually setting the category should fix this.");
+				}
+			}
+			if (system.consume?.amount && system.consume?.type) {
+				let resourceLabel;
+				if (["ritualcomp", "currency"].includes(system.consume.type)) {
+					const resourceTarget = system.consume.target.split(".")[2];
+					if (system.consume?.type === "ritualcomp") {
+						resourceLabel = DND4E.ritualComponents[resourceTarget];
+					} else if (system.consume?.type === "currency") {
+						resourceLabel = DND4E.currencies[resourceTarget];
+					}
+				}
+				else if (system.consume?.type === "attribute") {
+					const resourceTarget = system.consume.target.split(".")[1];
+
+					if (DND4E.ritualComponents[resourceTarget]) {
+						resourceLabel = DND4E.ritualComponents[resourceTarget];
+					}
+					else if (DND4E.currencyConversion[resourceTarget]) {
+						resourceLabel = DND4E.currencies[resourceTarget];
+					}
+					else if (resourceTarget === "hp") {
+						resourceLabel = _loc("DND4E.HP");
+					}
+					else if (resourceTarget === "surges") {
+						resourceLabel = _loc("DND4E.HealingSurges");
+					}
+				}
+				if (resourceLabel) {
+					labels.component = `<strong>${_loc("DND4E.Component")}:</strong> ${resourceLabel} (${system.consume.amount})`;
+				}
+			}
+			// Duration Label
+			let dur = system.duration || {};
+			if (["inst", "perm"].includes(dur.units)) dur.value = null;
+			labels.duration = dur.value ? `<strong>${_loc("DND4E.Duration")}:</strong> ${[dur.value, C.timePeriods[dur.units]].filterJoin(" ")}` : null;
+
+			// CastTime Label
+			if (system.castTime) {
+				let castTime = system.castTime || {};
+				if (["inst", "perm"].includes(castTime.units)) castTime.value = null;
+				labels.castTime = `<strong>${_loc("DND4E.CastTime")}:</strong> ${[castTime.value, C.timePeriods[castTime.units]].filterJoin(" ")}`;
+			}
+		}
+
+		// fix old healing consumables to migrate them to the new structure
+		else if (itemData.type === "consumable") {
+			// does it have an old damage expression
+			if (system.damage.parts?.length > 0) {
+				if (system.damage.parts.map(d => [...d.type].join(",")).includes("healing") && !system.hit?.healFormula) {
+					system.hit.healFormula = system.damage.parts[0].formula;
+					system.hit.isHealing = true;
+					system.damage.parts = [];
+					system.oldConsumableNeedsUpdate = true;
+					// don't unassign parts here because it will get permanently solved by the update statement
+				}
+				// non healing damage expressions didn't work anyway
+			}
+			if ((system.consumableType == "ammo") && system?.enhance) {
+				labels.enh = `${_loc("DND4E.Enhancement")}<br />+${system.enhance} ${_loc("DND4E.RollsAtkDmg")}`;
+			}
+		}
+
+		// Activated Items other than powers/features
+		if (!["power", "feature"].includes(itemData.type) && (system?.consumableType != "ammo") && ("activation" in system && system?.activation?.type)) {
+
+			// Target Label
+			let tgt = system.target || {};
+			if (["none", "touch", "self"].includes(tgt.units)) tgt.value = null;
+			if (["none", "self"].includes(tgt.type)) {
+				tgt.value = null;
+				tgt.units = null;
+			}
+			labels.target = [tgt.value, C.distanceUnits[tgt.units], C.targetTypes[tgt.type]].filterJoin(" ");
+
+			// Attribute Label
+			if (system.attribute) {
+				const attribute = system.attribute.split(".")[1];
+				if (DND4E.abilities[attribute]) {
+					labels.attribute = `<strong>${_loc("DND4E.Ability")}:</strong> ${_loc(DND4E.abilities[attribute])}`;
+				}
+				else if (DND4E.skills[attribute]) {
+					labels.attribute = `<strong>${_loc("DND4E.Skill")}:</strong> ${DND4E.skills[attribute]?.label}`;
+				}
+			}
+
+			// Recharge Label
+			if (system.recharge?.value) {
+				let chg = system.recharge || {};
+				labels.recharge = `${_loc("DND4E.Recharge")} [${chg.value}${parseInt(chg.value) < 6 ? "+" : ""}]`;
+			}
+		}
+
+		// Damage & Effect Type Keywords
+		try {
+			// DamageTypes
+			if ("damageType" in system) {
+				if (this.getDamageType()) {
+					let damType = [];
+					for (let [damage, d] of Object.entries(this.getDamageType())) {
+						if (d && (damage !== "physical")) {
+							damType.push(`${_loc(DND4E.damageTypes[damage])}`);
+						}
+					}
+					if (damType.length) labels.damageTypes = damType.join(", ");
+				}
+			}
+			//Effect Types
+			if ("effectType" in system) {
+				for (const [key, value] of Object.entries(system.effectType)) {
+					if (value) {
+						const labelKey = `kw${key}`;
+						labels[labelKey] = `${_loc(C.effectTypes[key])}`;
+					}
+				}
+			}
+			//Custom Keywords
+			if (system?.keywordsCustom) {
+				const customKeys = system.keywordsCustom.split(";");
+				customKeys.forEach((item) => {
+					const labelKey = `kw${item}`;
+					labels[labelKey] = item;
+				});
+			}
+		} catch(e) {
+			console.error(`Item labels failed for ${itemData.type}: ${itemData.name}. Item data has been dumped to debug. ${e}`);
+			console.debug(itemData);
+		}
+
+    if(("activation" in system && system?.activation?.type) || system?.actionType){
+      //Action
+      if (system?.actionType) {
+        labels.action = C.abilityActivationTypes[system.actionType].label;
+      }      
+    }
+
+    if ("range" in system && system?.consumableType != "ammo" && system?.range?.origin) {
+      try{
+        const rangeDisplay = await this.getRangeDisplay();
+        //console.debug(rangeDisplay);
+        
+        // Range label
+        try {
+          if (rangeDisplay) {
+            if (rangeDisplay?.rangeText) labels.range = rangeDisplay.rangeText;
+          }
+        } catch(e) {
+          console.error(`Item labels failed for ${itemData.type}: ${itemData.name}. Item data has been dumped to debug. ${e}`);
+          console.debug(itemData);
+        }
+      } catch(e) {
+        console.error(`Range data failed for ${itemData.type}: ${itemData.name}. Item data has been dumped to debug. ${e}`);
+        console.debug(itemData);
+      }
+    }
+
+		//console.debug(labels);
+		return labels;    
+  }
 
 	/**
 	 * Create a region template based on this ability's distance data.
