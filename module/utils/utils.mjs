@@ -271,7 +271,6 @@ export async function applyEffects(rollData, actor, powerData = {}, weaponData =
 			}
 			if (powerData.weaponType) {
 				//Tool-based keywords like implement and weapon belong to the power, so in most cases we do not need to check the weapon to know which ones to use. Melee/ranged weapons and "any" are the exceptions, so we check the equipped weapon just for those.
-
 				switch (powerData.weaponType) {
 					case "none": break;
 					case "implement":
@@ -280,24 +279,20 @@ export async function applyEffects(rollData, actor, powerData = {}, weaponData =
 					case "melee":
 						suitableKeywords.push("weapon");
 						suitableKeywords.push("melee");
-						suitableKeywords.push("meleeWeapon");
 						break;
 					case "ranged":
 						suitableKeywords.push("weapon");
 						suitableKeywords.push("ranged");
-						suitableKeywords.push("rangedWeapon");
 						break;
 					default:
 						if (weaponData) {
 							if (weaponData.WeaponType === "implement") {
 								suitableKeywords.push("usesImplement");
-							} else if (weaponData.isRanged) {
+							} else if (weaponData.rangeType === 'ranged') {
 								suitableKeywords.push("weapon");
-								suitableKeywords.push("rangedWeapon");
 								suitableKeywords.push("ranged");
-							} else {
+							} else if (weaponData.rangeType === 'melee') {
 								suitableKeywords.push("weapon");
-								suitableKeywords.push("meleeWeapon");
 								suitableKeywords.push("melee");
 							}
 						}
@@ -326,6 +321,20 @@ export async function applyEffects(rollData, actor, powerData = {}, weaponData =
 				}
 			}
 
+      //Range/reach/area keys
+			if(powerData.range?.origin) suitableKeywords.push(powerData.range.origin);
+			if(powerData.range?.form) suitableKeywords.push(powerData.range.form);      
+      if(["variable"].includes(powerData.range?.origin) && powerData.range?.useWeapon && weaponData){
+        if (weaponData.properties.thv || weaponData.properties.tlg) {
+          const meleeRange = weaponUse.system.properties.rch ? 2 : 1;
+          if (targetDist > meleeRange) {
+            //Not in melee range so it must have been thrown
+            isThrown = true;
+          }
+        }
+      }
+      
+      /* Not needed after range/reach/area refactor
 			if (powerData.rangeType) {
 				switch (powerData.rangeType) {
 					case "closeBurst":
@@ -361,6 +370,7 @@ export async function applyEffects(rollData, actor, powerData = {}, weaponData =
 						break;
 				}
 			}
+      */
 
 			//Special case for detecting one-handed weapons
 			if (weaponData) {
@@ -378,8 +388,10 @@ export async function applyEffects(rollData, actor, powerData = {}, weaponData =
 
 			if (powerData.attack?.isBasic) {
 				suitableKeywords.push("basic");
+        /* Not needed after range/reach/area refactor
 				if (suitableKeywords.includes("melee")) suitableKeywords.push("mBasic");
 				if (suitableKeywords.includes("ranged")) suitableKeywords.push("rBasic");
+        */
 			}
 
 			if (powerData.attack?.isCharge || rollData?.isCharge) suitableKeywords.push("charge");
@@ -720,39 +732,9 @@ export function preparePowerCardData(chatData, actorData = null, attackTotal = n
 	if (tag.length > 0) powerDetail += `<span class="sep">&#10022;</span><span class="keywords">${tag.join(", ")}</span>`;
 
 	powerDetail += `<br /><span class="action">${CONFIG.DND4E.abilityActivationTypes[chatData.actionType].label}</span> <span class="sep">&nbsp;</span>`;
-
-	if (chatData.rangeType === "weapon") {
-		powerDetail += ` <span class="range-type weapon">${CONFIG.DND4E.weaponType[chatData.weaponType]}</span>`;
-		if (chatData.rangePower) powerDetail += ` <span class="range-value">${_rangeValue(chatData.rangePower ?? null, actorData)}</span>`;
-	}
-	else if (chatData.rangeType === "melee") {
-		powerDetail += ` <span class="range-type melee">${_loc("DND4E.Melee")}</span> <span class="range-size">${_rangeValue(chatData.rangePower ?? null, actorData)}</span>`;
-	}
-	else if (chatData.rangeType === "reach") {
-		powerDetail += ` <span class="range-type reach">${_loc("DND4E.rangeReach")}</span> <span class="range-size">${_rangeValue(chatData.rangePower ?? null, actorData)}</span>`;
-	}
-	else if (chatData.rangeType === "range") {
-		powerDetail += ` <span class="range-type ranged">${_loc("DND4E.rangeRanged")}</span> <span class="range-size">${_rangeValue(chatData.rangePower ?? null, actorData)}</span>`;
-		if (chatData.range?.long) powerDetail += `/<span class="range-long">${_rangeValue(chatData.range.long ?? null, actorData)}</span>`;
-	}
-	else if (["closeBurst", "closeBlast"].includes(chatData.rangeType)) {
-		powerDetail += ` <span class="range-type close">${CONFIG.DND4E.rangeType[chatData.rangeType].label}</span> <span class="range-size">${_rangeValue(chatData.area ?? null, actorData)}</span>`;
-	}
-	else if (["rangeBurst", "rangeBlast", "wall"].includes(chatData.rangeType)) {
-		const rangeString = chatData.useWeaponRange ? _loc("DND4E.WeaponRange").toLocaleLowerCase() : chatData.rangePower;
-		powerDetail += ` <span class="range-type area">${CONFIG.DND4E.rangeType[chatData.rangeType].label}</span> <span class="range-size">${_rangeValue(chatData.area ?? null, actorData)}</span> <span class="label-within">${_loc("DND4E.RangeWithin")}</span> <span class="range-within">${rangeString}</span>`;
-	}
-	else if (chatData.rangeType === "personal") {
-		powerDetail += ` <span class="range-type personal">${CONFIG.DND4E.rangeType[chatData.rangeType].label}</span>`;
-	}
-	else if (chatData.rangeType === "special") {
-		powerDetail += ` <span class="range-type special">${CONFIG.DND4E.rangeType[chatData.rangeType].label}</span>`;
-	}
-	else if (chatData.rangeType === "touch") {
-		powerDetail += ` <span class="range-type melee">${_loc("DND4E.Melee")}</span> <span class="range-size touch">${_loc("DND4E.DistTouch")}</span>`;
-	}
-	else {
-		powerDetail += "</span>";
+  
+  if (chatData.rangeDisplay) {
+		powerDetail += ` <span class="range">${chatData.rangeDisplay.html}</span>`;
 	}
 	powerDetail += "</span>";
 	powerDetail += "</div>"; //Close basics
