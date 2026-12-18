@@ -409,7 +409,7 @@ export async function applyEffects(rollData, actor, powerData = {}, weaponData =
 		for (const [key, value] of Object.entries(globalMods[effectType])) {
 			//No way to sort bonus array types, so we'll combine them with untyped before checks.
 			const adjValue = (key == "untyped" ? value + globalMods[effectType].bonusValue : value);
-			if (!["value", "bonus", "warn", "bonusValue", "label"].includes(key) && (adjValue != 0)) {
+			if (!["value", "bonus", "armourPen", "warn", "bonusValue", "label"].includes(key) && (adjValue != 0)) {
 				effectsToProcess.push({
 					name: `Global ${effectType} modifier`,
 					key: `modifiers.${effectType}.global.${key}`,

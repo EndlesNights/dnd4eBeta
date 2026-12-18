@@ -555,8 +555,10 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 		//This needs to be after defences, but defences need to go after the main global mods calc—so I separated this here.
 		//"Warn" property is to help the sheet deliver a warning.
 		//						- Fox
-		system.modifiers.attack.value += (system.modifiers.attack.armourPen || 0);
-		system.modifiers.attack.warn = system.modifiers.attack.armourPen < 0 ? true : false;
+		const armourPen = -2; // Maybe stick this in CONFIG at some point.
+		system.modifiers.attack.untyped += system.modifiers.attack.armourPen ? armourPen : 0;
+		system.modifiers.attack.value += system.modifiers.attack.armourPen ? armourPen : 0;
+		system.modifiers.attack.warn = system.modifiers.attack.armourPen;
 	}
 	_prepareDerivedDataInitiative(actorData, system) {
 		//calculate initiative
@@ -1265,7 +1267,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 					else if ((i.system.armour.type === "armour") && (id === "ref")) {
 						if (!i.isActorProficient) { //if not proficient with armour you have -2 to Ref def and -2 to attack rolls
 							def.armour -= 2;
-							this.system.modifiers.attack.armourPen = -2;
+							this.system.modifiers.attack.armourPen = true;
 						}
 					}
 					def.armour += i.system.armour[id];
