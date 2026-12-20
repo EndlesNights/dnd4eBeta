@@ -124,6 +124,9 @@ export async function executeMacro(item, macroData) {
 	if (!macroData.enabled) return;
 
 	const macro = new Macro({
+		ownership: {
+			[game.user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER,
+		},
 		name: item.name,
 		type: macroData.type,
 		scope: macroData.scope,
