@@ -1690,10 +1690,10 @@ export default class ActorSheet4e extends foundry.applications.api.HandlebarsApp
 					speaker: { actor: this.document, alias: this.document.name },
 					flavor: flav,
 					messageMode: game.settings.get("core", "messageMode"),
-					"flags.dnd4e": {
+					flags: { dnd4e: {
 						roll: { type: "other", itemId: this.id },
 						messageType: "recharge",
-					},
+					} },
 				});
 
 			} else if (item.system.rechargeCondition) {
@@ -1705,9 +1705,9 @@ export default class ActorSheet4e extends foundry.applications.api.HandlebarsApp
 					speaker: { actor: this.document, alias: this.document.name },
 					flavor: `${item.name}—${_loc("DND4E.PowerRecharge")}`,
 					content: `${_loc("DND4E.PowerRechargeSuccessCondition", { type: item.name, condition: item.system.rechargeCondition })}`,
-					"flags.dnd4e": {
+					flags: { dnd4e: {
 						messageType: "recharge",
-					},
+					} },
 				});
 			}
 		}

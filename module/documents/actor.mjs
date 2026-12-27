@@ -1701,7 +1701,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			critical: 21,
 			fumble: 0,
 			targetValue: Number(options.dc),
-			messageData: { "options.flags.dnd4e.roll": { type: "skill", actorId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: "skill", actorId: this.id } } } },
 		}, { overwrite: false });
 
 		// Roll and return
@@ -1737,7 +1737,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			critical: 21,
 			fumble: 0,
 			targetValue: Number(options.dc),
-			messageData: { "options.flags.dnd4e.roll": { type: "ability", actorId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: "ability", actorId: this.id } } } },
 		}, { overwrite: false });
 
 		// Roll and return
@@ -1772,6 +1772,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			title: _loc("DND4E.DefencePromptTitle", { defences: CONFIG.DND4E.defensives[label].label }),
 			speaker: ChatMessage.getSpeaker({ actor: this }),
 			flavor: flavText,
+			messageData: { flags: { dnd4e: { roll: { type: "save", actorId: this.id } } } },
 		}));
 		utils.endEffects(this, ["defence"]);
 		return check;
@@ -1836,7 +1837,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			title: _loc("DND4E.InitiativeRoll"),
 			speaker: ChatMessage.getSpeaker({ actor: this }),
 			flavor: isReroll ? `${this.name} ${_loc("DND4E.RollsInitReroll")}!` : `${this.name} ${_loc("DND4E.RollsInit")}!`,
-			messageData: { "options.flags.dnd4e.roll": { type: "initiative", actorId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: "initiative", actorId: this.id } } } },
 		});
 
 		const initRoll = await d20Roll(null, rollConfig);
@@ -1876,7 +1877,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			title: "",
 			flavor: message,
 			speaker: ChatMessage.getSpeaker({ actor: this }),
-			messageData: { "options.flags.dnd4e.roll": { type: "save", actorId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: "save", actorId: this.id } } } },
 			fastForward: true,
 			messageMode: options.messageMode ?? "public",
 			options,
@@ -1917,7 +1918,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			title: "",
 			flavor: _loc("DND4E.RollDeathSave"),
 			speaker: ChatMessage.getSpeaker({ actor: this }),
-			messageData: { "options.flags.dnd4e.roll": { type: "save", actorId: this.id, isDeathSave: true } },
+			messageData: { flags: { dnd4e: { roll: { type: "save", actorId: this.id, isDeathSave: true } } } },
 			fastForward: true,
 			messageMode: options.messageMode,
 		});
