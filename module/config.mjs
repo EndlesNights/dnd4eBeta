@@ -1662,6 +1662,36 @@ DND4E.rangeForm = {
 };
 preLocalize("rangeForm", { keys: ["label", "abbr"], sort: false });
 
+// Power Range - Form Component
+DND4E.regionShapes = {
+	burst: {
+		label: "DND4E.RANGE.Burst",
+		abbr: "DND4E.RANGE.ABBR.Burst",
+    type: "emanation",
+    radius: "area",
+	},
+	blast: {
+		label: "DND4E.RANGE.Blast",
+		abbr: "DND4E.RANGE.ABBR.Blast",
+    type: "rectangle",
+    width: "area",
+    height: "area",
+	},
+	wall: {
+		label: "DND4E.RANGE.Wall",
+		abbr: "DND4E.RANGE.ABBR.Wall",
+    type: "rectangle",
+    count: "area",
+	},
+	aura: {
+		label: "DND4E.Aura",
+		abbr: "DND4E.Aura",
+    type: "emanation",
+    radius: "area",
+	},
+};
+preLocalize("regionShapes", { keys: ["label", "abbr"], sort: false });
+
 DND4E.rangeTypeNoWeapon = Object.fromEntries(Object.entries(DND4E.rangeType).filter(function ([key]) {
 	return key !== "weapon";
 }));
