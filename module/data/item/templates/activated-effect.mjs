@@ -1,6 +1,6 @@
 import FormulaField from "../../fields/formula-field.mjs";
 
-const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
+const { ArrayField, BooleanField, NumberField, SchemaField, StringField, SetField, DocumentUUIDField } = foundry.data.fields;
 
 export default class ActivatedEffectTemplate extends foundry.abstract.DataModel {
 	/** @inheritDoc */
@@ -15,12 +15,12 @@ export default class ActivatedEffectTemplate extends foundry.abstract.DataModel 
 				value: new StringField({ nullable: true, initial: null }),
 				units: new StringField({ initial: "" }),
 			}),
-			target: new SchemaField({
+			/*target: new SchemaField({
 				value: new StringField({ nullable: true, initial: null }),
 				width: new StringField({ nullable: true, initial: null }),
 				units: new StringField({ initial: "" }),
 				type: new StringField({ initial: "" }),
-			}),
+			}),*/
 			range: new SchemaField({
 				value: new FormulaField({ nullable: true, initial: null, deterministic: true }),
 				long: new FormulaField({ nullable: true, initial: null, deterministic: true }),
@@ -40,6 +40,23 @@ export default class ActivatedEffectTemplate extends foundry.abstract.DataModel 
 				target: new StringField({ nullable: true, initial: null }),
 				amount: new StringField({ nullable: true, initial: null }),
 			}),
+			regionTemplates: new ArrayField(
+        new SchemaField({
+          size: new FormulaField({ initial: "", deterministic: true }),
+          type: new StringField({ initial: "blast" }),
+          auto: new BooleanField({ initial: true, label: "DND4E.Auto" }),
+          behaviours: new SetField(new StringField({ initial: "" })),
+          target: new SchemaField({
+            mode: new StringField({ initial: "none" }),
+            includeSelf: new BooleanField({ initial: true }),
+            value: new StringField({ nullable: true, initial: null }),
+            width: new StringField({ nullable: true, initial: null }),
+            units: new StringField({ initial: "" }),
+            type: new StringField({ initial: "" }),
+          }),
+        }),
+        { initial: [] }
+      ),
 		};
 	}
   
@@ -49,8 +66,9 @@ export default class ActivatedEffectTemplate extends foundry.abstract.DataModel 
 
   /** @inheritdoc */
   static migrateData(source) {
-    if (!source?.range) return source;
-    if (!source.range.hasOwnProperty('origin')) {
+    
+    // Migrate range & area data
+    if (source?.range && !source?.range.hasOwnProperty('origin')) {
       switch (source.rangeType) {
         case 'melee':
         case 'personal':
@@ -100,8 +118,13 @@ export default class ActivatedEffectTemplate extends foundry.abstract.DataModel 
       if (['closeBurst','rangeBurst'].includes(source.rangeType)) source.range.form = 'burst';
       if (['closeBlast','rangeBlast'].includes(source.rangeType)) source.range.form = 'blast';
       source.range.useWeapon = source.UseWeaponRange;
-      return source;
     }
+    
+    //Migrate regions array
+    if (!source?.regions){
+      source.regions = [];
+    }
+    return source;
   }
 
 }
