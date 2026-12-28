@@ -555,8 +555,10 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 		//This needs to be after defences, but defences need to go after the main global mods calc—so I separated this here.
 		//"Warn" property is to help the sheet deliver a warning.
 		//						- Fox
-		system.modifiers.attack.value += (system.modifiers.attack.armourPen || 0);
-		system.modifiers.attack.warn = system.modifiers.attack.armourPen < 0 ? true : false;
+		const armourPen = -2; // Maybe stick this in CONFIG at some point.
+		system.modifiers.attack.untyped += system.modifiers.attack.armourPen ? armourPen : 0;
+		system.modifiers.attack.value += system.modifiers.attack.armourPen ? armourPen : 0;
+		system.modifiers.attack.warn = system.modifiers.attack.armourPen;
 	}
 	_prepareDerivedDataInitiative(actorData, system) {
 		//calculate initiative
@@ -1265,7 +1267,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 					else if ((i.system.armour.type === "armour") && (id === "ref")) {
 						if (!i.isActorProficient) { //if not proficient with armour you have -2 to Ref def and -2 to attack rolls
 							def.armour -= 2;
-							this.system.modifiers.attack.armourPen = -2;
+							this.system.modifiers.attack.armourPen = true;
 						}
 					}
 					def.armour += i.system.armour[id];
@@ -1699,7 +1701,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			critical: 21,
 			fumble: 0,
 			targetValue: Number(options.dc),
-			messageData: { "options.flags.dnd4e.roll": { type: "skill", actorId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: "skill", actorId: this.id } } } },
 		}, { overwrite: false });
 
 		// Roll and return
@@ -1735,7 +1737,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			critical: 21,
 			fumble: 0,
 			targetValue: Number(options.dc),
-			messageData: { "options.flags.dnd4e.roll": { type: "ability", actorId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: "ability", actorId: this.id } } } },
 		}, { overwrite: false });
 
 		// Roll and return
@@ -1770,6 +1772,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			title: _loc("DND4E.DefencePromptTitle", { defences: CONFIG.DND4E.defensives[label].label }),
 			speaker: ChatMessage.getSpeaker({ actor: this }),
 			flavor: flavText,
+			messageData: { flags: { dnd4e: { roll: { type: "save", actorId: this.id } } } },
 		}));
 		utils.endEffects(this, ["defence"]);
 		return check;
@@ -1834,7 +1837,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			title: _loc("DND4E.InitiativeRoll"),
 			speaker: ChatMessage.getSpeaker({ actor: this }),
 			flavor: isReroll ? `${this.name} ${_loc("DND4E.RollsInitReroll")}!` : `${this.name} ${_loc("DND4E.RollsInit")}!`,
-			messageData: { "options.flags.dnd4e.roll": { type: "initiative", actorId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: "initiative", actorId: this.id } } } },
 		});
 
 		const initRoll = await d20Roll(null, rollConfig);
@@ -1874,7 +1877,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			title: "",
 			flavor: message,
 			speaker: ChatMessage.getSpeaker({ actor: this }),
-			messageData: { "options.flags.dnd4e.roll": { type: "save", actorId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: "save", actorId: this.id } } } },
 			fastForward: true,
 			messageMode: options.messageMode ?? "public",
 			options,
@@ -1915,7 +1918,7 @@ export default class Actor4e extends BaseDocumentMixin(foundry.documents.Actor) 
 			title: "",
 			flavor: _loc("DND4E.RollDeathSave"),
 			speaker: ChatMessage.getSpeaker({ actor: this }),
-			messageData: { "options.flags.dnd4e.roll": { type: "save", actorId: this.id, isDeathSave: true } },
+			messageData: { flags: { dnd4e: { roll: { type: "save", actorId: this.id, isDeathSave: true } } } },
 			fastForward: true,
 			messageMode: options.messageMode,
 		});
