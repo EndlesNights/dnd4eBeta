@@ -31,7 +31,7 @@ import Actor4e from "../documents/actor.mjs";
  * @param {number} targetValue     Assign a target value against which the result of this roll should be compared
  * @param {boolean} isAttackRoll   Is the roll for an attack?
  * @param {Object} options         {Roll} Options
- * @param {Object} messageData	   Data related to the chat message		
+ * @param {Object} messageData	   Data related to the chat message	
  *
  * @returns {Promise}              A Promise which resolves once the roll workflow has completed
  */
