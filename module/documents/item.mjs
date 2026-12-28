@@ -107,19 +107,48 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 			}
 		}
 
-		// Unset invalid values if required weapon cannot have a range
-		if (['implement','none'].includes(changed.system?.weaponType)) {
-      if (this.system.range.useWeapon) foundry.utils.setProperty(changed, "system.range.useWeapon", false);
-      if (this.system.range?.form === 'weapon') foundry.utils.setProperty(changed,'system.range.form', null);
-		} else if ((changed.system?.range?.form === 'weapon') && (this.system.range.useWeapon !== true)) {
-      // Otherwise, ensure range.useWeapon to true if range.form is weapon
-      foundry.utils.setProperty(changed,'system.range.useWeapon', true);
+    if (this.system?.range && this.system?.consumableType != "ammo") {
+      // Unset invalid values if required weapon cannot have a range
+      if (['implement','none'].includes(changed.system?.weaponType)) {
+        if (this.system.range.useWeapon) foundry.utils.setProperty(changed, "system.range.useWeapon", false);
+        if (this.system.range?.form === 'weapon') foundry.utils.setProperty(changed,'system.range.form', null);
+      } else if ((changed.system?.range?.form === 'weapon') && (this.system.range.useWeapon !== true)) {
+        // Otherwise, ensure range.useWeapon to true if range.form is weapon
+        foundry.utils.setProperty(changed,'system.range.useWeapon', true);
+      }      
+      // Reset range.form if it becomes invalidated by range.origin change
+      if ((changed.system?.range?.origin) && (!CONFIG.DND4E.rangeOrigin[changed.system.range.origin].valid.includes(this.system.range.form))) {
+        const newForm = changed.system.range.origin === 'personal' ? '' : CONFIG.DND4E.rangeOrigin[changed.system.range.origin].valid[0];
+        foundry.utils.setProperty(changed, "system.range.form", newForm);
+      }
+      // Set region size automatically if requested
+      if (changed.system?.regionTemplates) {
+        for (const regionTemplate of changed.system.regionTemplates) {
+          if (regionTemplate.auto) {
+            regionTemplate.type = this.system.range.form;
+            regionTemplate.size = this.system.range.area;
+          }
+        }
+      }
+      
+      // Horrible thing to prevent nested Set properties getting wiped on submit. There's got to be a better way. Actually there probably is but it's probably pseudodocuments, so this is still ionfinitely more doable for me >3>; - Fox
+      if (this.system?.regionTemplates && !changed.system?.regionTemplates) changed.system.regionTemplates = this.system.regionTemplates;
+      //console.debug(this.system.regionTemplates);
+      //console.debug(changed.system.regionTemplates);
+      for (const [i, regionTemplate] of changed.system.regionTemplates.entries()) {
+        if (regionTemplate?.behaviours.length === 0) regionTemplate.behaviours = new Set([ ...this.system.regionTemplates[i].behaviours ]);
+      }
+      //console.debug(changed.system.regionTemplates);
+      
+      if ((changed.system?.range?.form || changed.system?.range?.form) && this.system?.regionTemplates) {
+        for (const [i, regionTemplate] of this.system.regionTemplates.entries()) {
+          if (regionTemplate.auto) {
+            if (changed.system.range.form) changed.system.regionTemplates[i].type = changed.system.range.form;
+            if (changed.system.range.area) changed.system.regionTemplates[i].size = changed.system.range.area;
+          }
+        }
+      }
     }
-		// Reset range.form if it becomes invalidated by range.origin change
-		if ((changed.system?.range?.origin) && (!CONFIG.DND4E.rangeOrigin[changed.system.range.origin].valid.includes(this.system.range.form))) {
-      const newForm = changed.system.range.origin === 'personal' ? '' : CONFIG.DND4E.rangeOrigin[changed.system.range.origin].valid[0];
-			foundry.utils.setProperty(changed, "system.range.form", newForm);
-		}
 	}
 
 	async _preDelete(options, user) {
@@ -2456,9 +2485,11 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 		}
 
 		// Adjust damage from versatile usage
+    let versatile = false;
 		if (weaponUse) {
 			if (weaponUse.system.properties["ver"] && (weaponUse.system.weaponHand === "hTwo")) {
 				parts.push("1");
+        versatile = true;
 				partsExpressionReplacements.push({ target: "1", value: "@versatile" });
 			}
 		}
@@ -2514,7 +2545,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 				top: event ? event.clientY - 80 : null,
 				left: window.innerWidth - 710,
 			},
-			messageData: { flags: { dnd4e: { roll: { type: "healing", itemId: this.id } } } },
+			messageData: { flags: { dnd4e: { roll: { type: "healing", itemId: this.id, "versatile": versatile} } } },
 			options,
 			fastForward,
 		});
