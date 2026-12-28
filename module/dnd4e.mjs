@@ -345,7 +345,7 @@ Hooks.on("renderChatMessageHTML", (message, html, data) => {
 
 	// Mask tiebreaker digits in initiave roll display
 	try {
-		if ((message.flags.core?.initiativeRoll === true) || (message.flags?.dnd4e?.roll?.type == "init")) {
+		if ((message.flags.core?.initiativeRoll === true) || (message.flags?.dnd4e?.roll?.type == "init")  || (message.flags?.dnd4e?.roll?.type == "initiative") ) {
 			if (html) {
 				const insertPart = utils.initTooltip(message.content);
 				html.innerHTML = html.innerHTML.replace(/(<h4 class="dice-total">)[0-9|.]+(<\/h4>)/g, `$1${insertPart}$2`);

@@ -1760,7 +1760,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 			isAttackRoll: true,
 			isCharge: options?.variance?.isCharge || false,
 			isOpp: options?.variance?.isOpp || false,
-			messageData: { "options.flags.dnd4e.roll": { type: "attack", itemId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: "attack", itemId: this.id } } } },
 			options,
 		};
 
@@ -2150,7 +2150,6 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 			ui.notifications.error(_loc("DND4EUI.NOTIFICATIONS.cantAttack"));
 			return null;
 		}
-		const messageData = { "flags.dnd4e.roll": { type: "damage", itemId: this.id } };
 
 		// Get roll data
 		const rollData = this.getRollData({ variance: variance });
@@ -2437,7 +2436,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 				top: event ? event.clientY - 80 : null,
 				left: window.innerWidth - 710,
 			},
-			messageData,
+			messageData: { flags: { dnd4e: { roll: { type: "damage", itemId: this.id } } } },
 			options,
 			fastForward,
 			isCharge: variance?.isCharge || false,
@@ -2468,7 +2467,6 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 			ui.notifications.error("You may not make a Healing Roll with this Item.");
 			return null;
 		}
-		const messageData = { "flags.dnd4e.roll": { type: "healing", itemId: this.id } };
 
 		// Get roll data
 		const rollData = this.getRollData();
@@ -2513,7 +2511,6 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 		if (weaponUse) {
 			if (weaponUse.system.properties["ver"] && (weaponUse.system.weaponHand === "hTwo")) {
 				parts.push("1");
-				messageData["options.flags.dnd4e.roll"].versatile = true;
 				partsExpressionReplacements.push({ target: "1", value: "@versatile" });
 			}
 		}
@@ -2569,7 +2566,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 				top: event ? event.clientY - 80 : null,
 				left: window.innerWidth - 710,
 			},
-			messageData,
+			messageData: { flags: { dnd4e: { roll: { type: "healing", itemId: this.id } } } },
 			options,
 			fastForward,
 		});
@@ -2600,7 +2597,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
 			flavor: this.system.description.chat || title,
 			messageMode: game.settings.get("core", "messageMode"),
-			messageData: { "options.flags.dnd4e.roll": { type: "other", itemId: this.id } },
+			flags: { dnd4e: { roll: { type: "other", itemId: this.id } } },
 		});
 		return roll;
 	}
@@ -2757,7 +2754,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 				top: options.event ? options.event.clientY - 80 : null,
 				left: window.innerWidth - 710,
 			},
-			messageData: { "options.flags.dnd4e.roll": { type: rollType, itemId: this.id } },
+			messageData: { flags: { dnd4e: { roll: { type: rollType, itemId: this.id } } } },
 		}, options);
 
 		rollConfig.event = options.event;

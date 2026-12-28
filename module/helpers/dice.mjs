@@ -31,17 +31,18 @@ import Actor4e from "../documents/actor.mjs";
  * @param {number} targetValue     Assign a target value against which the result of this roll should be compared
  * @param {boolean} isAttackRoll   Is the roll for an attack?
  * @param {Object} options         {Roll} Options
+ * @param {Object} messageData	   Data related to the chat message		
  *
  * @returns {Promise}              A Promise which resolves once the roll workflow has completed
  */
 export async function d20Roll(form, { parts = [], partsExpressionReplacements = [], item = null, weaponUse = null, data = {}, event = {}, messageMode = null, template = null, title = null, speaker = null,
 	flavor = null, fastForward = null, onClose, dialogOptions, critical = 20, fumble = 1, targetValue = null, actor,
-	isAttackRoll = false, options = {} } = {}) {
+	isAttackRoll = false, options = {}, messageData } = {}) {
 	critical = critical || 20; //ensure that critical always has a value
 	const isCharge = options?.variance?.isCharge || false;
 	const isOpp = options?.variance?.isOpp || false;
 	const userStatus = actor?.statuses || {};
-	const rollConfig = { parts, partsExpressionReplacements, item, weaponUse, data, speaker, messageMode, flavor, critical, fumble, targetValue, actor, isAttackRoll, fastForward, options, isCharge, isOpp, userStatus };
+	const rollConfig = { parts, partsExpressionReplacements, item, weaponUse, data, speaker, messageMode, flavor, critical, fumble, targetValue, actor, isAttackRoll, fastForward, options, isCharge, isOpp, userStatus, messageData };
 	// handle input arguments
 	mergeInputArgumentsIntoRollConfig(rollConfig, parts, event, messageMode, title, speaker, flavor, fastForward);
 	// If fast-forward requested, perform the roll without a dialog
@@ -230,9 +231,10 @@ export function getAttackRollBonus({ parts = [], data = {}, options = {} }) {
  * @param {Set<string>} options.userStatus
  * @param {Object[]} options.targDataArray
  * @param {boolean} options.fastForward
+ * @param {Object } messageData
  * @returns
  */
-async function performD20RollAndCreateMessage(form, { parts, partsExpressionReplacements, item, weaponUse, data, speaker, messageMode, flavor, critical, fumble, targetValue, actor, isAttackRoll, options, userStatus, targDataArray, fastForward }) {
+async function performD20RollAndCreateMessage(form, { parts, partsExpressionReplacements, item, weaponUse, data, speaker, messageMode, flavor, critical, fumble, targetValue, actor, isAttackRoll, options, userStatus, targDataArray, fastForward, messageData }) {
 	/*
 	 coming in the parts[] is in one of the following states:
 	 - Empty
@@ -619,7 +621,7 @@ async function performD20RollAndCreateMessage(form, { parts, partsExpressionRepl
 	await roll.toMessage({
 		speaker: speaker,
 		flavor: flavor,
-		flags: options?.flags,
+		flags: options?.flags ?? messageData?.flags,
 	}, { messageMode });
 
 	return roll;
@@ -657,15 +659,16 @@ async function performD20RollAndCreateMessage(form, { parts, partsExpressionRepl
  * @param {Object} dialogOptions  Modal dialog options
  * @param {boolean} healingRoll   If the roll is a healing roll rather than a damage roll.
  * @param {Object } options		  The Roll Options
+ * @param {Object} messageData	  Data related to the chat message
  *
  * @returns {Promise}              A Promise which resolves once the roll workflow has completed
  */
 export async function damageRoll({ parts, partsCrit, partsMiss, partsExpressionReplacements = [], partsCritExpressionReplacement = [], partsMissExpressionReplacement = [], actor,
 	data, event = {}, messageMode = null, template, title, speaker, flavor, allowCritical = true,
-	critical = false, fastForward = null, onClose, dialogOptions, healingRoll, options }) {
+	critical = false, fastForward = null, onClose, dialogOptions, healingRoll, options, messageData }) {
 
 	// First configure the Roll
-	const rollConfig = { parts, partsCrit, partsMiss, data, flavor, messageMode, partsExpressionReplacements, partsCritExpressionReplacement, partsMissExpressionReplacement, speaker, hitType: "normal", fastForward, options };
+	const rollConfig = { parts, partsCrit, partsMiss, data, flavor, messageMode, partsExpressionReplacements, partsCritExpressionReplacement, partsMissExpressionReplacement, speaker, hitType: "normal", fastForward, options, messageData };
 
 	// handle input arguments
 	mergeInputArgumentsIntoRollConfig(rollConfig, parts, event, messageMode, title, speaker, flavor, fastForward);
@@ -751,9 +754,10 @@ export async function damageRoll({ parts, partsCrit, partsMiss, partsExpressionR
  * @param {Object} options.speaker
  * @param {Object} options.options
  * @param {boolean} options.fastForward
+ * @param {Object} options.messageData
  * @returns
  */
-async function performDamageRollAndCreateChatMessage(form, { parts, partsCrit, partsMiss, data, hitType, flavor, messageMode, partsExpressionReplacements, partsCritExpressionReplacement, partsMissExpressionReplacement, speaker, options, fastForward }) {
+async function performDamageRollAndCreateChatMessage(form, { parts, partsCrit, partsMiss, data, hitType, flavor, messageMode, partsExpressionReplacements, partsCritExpressionReplacement, partsMissExpressionReplacement, speaker, options, fastForward, messageData }) {
 	manageBonusInParts(parts, form, data);
 	manageBonusInParts(partsCrit, form, data);
 	manageBonusInParts(partsMiss, form, data);
@@ -810,6 +814,7 @@ async function performDamageRollAndCreateChatMessage(form, { parts, partsCrit, p
 	roll.toMessage({
 		speaker,
 		flavor,
+		flags: options?.flags ?? messageData?.flags,
 	}, { messageMode });
 	return roll;
 }
