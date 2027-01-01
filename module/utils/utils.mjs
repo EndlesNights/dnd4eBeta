@@ -734,7 +734,7 @@ export function preparePowerCardData(chatData, actorData = null, attackTotal = n
 	powerDetail += `<br /><span class="action">${CONFIG.DND4E.abilityActivationTypes[chatData.actionType].label}</span> <span class="sep">&nbsp;</span>`;
   
   if (chatData.rangeDisplay) {
-		powerDetail += ` <span class="range">${chatData.rangeDisplay.html}</span>`;
+		powerDetail += ` <span class="range">${chatData.rangeDisplay.rangeHTML}</span>`;
 	}
 	powerDetail += "</span>";
 	powerDetail += "</div>"; //Close basics
