@@ -124,27 +124,45 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
       // Set region size automatically if requested
       if (changed.system?.regionTemplates) {
         for (const regionTemplate of changed.system.regionTemplates) {
+          regionTemplate.auto = regionTemplate.type == 'auto';
           if (regionTemplate.auto) {
-            regionTemplate.type = this.system.range.form;
-            regionTemplate.size = this.system.range.area;
+            if(!['close','area'].includes(this.system.range.origin) || !['burst','blast','wall'].includes(this.system.range.form)) {
+              regionTemplate.auto = false;
+              const msg = _loc('DND4EUI.RegionTemplates.AutoFail');
+              ui.notifications.error(msg, { console: false });
+              return;
+            } else {
+              regionTemplate.type = `${this.system.range.origin}${this.system.range.form}`;
+              regionTemplate.size = this.system.range.area;
+            }
           }
         }
       }
       
-      // Horrible thing to prevent nested Set properties getting wiped on submit. There's got to be a better way. Actually there probably is but it's probably pseudodocuments, so this is still ionfinitely more doable for me >3>; - Fox
+      // Horrible thing to prevent nested Set properties getting wiped on submit. There's got to be a better way. Actually there probably is but I bet it's pseudodocuments, so this is still infinitely more attainable for me >3>; - Fox
       if (this.system?.regionTemplates && !changed.system?.regionTemplates) changed.system.regionTemplates = this.system.regionTemplates;
-      //console.debug(this.system.regionTemplates);
-      //console.debug(changed.system.regionTemplates);
       for (const [i, regionTemplate] of changed.system.regionTemplates.entries()) {
-        if (regionTemplate?.behaviours.length === 0) regionTemplate.behaviours = new Set([ ...this.system.regionTemplates[i].behaviours ]);
+        if (regionTemplate?.behaviours.length === 0) {
+          if (this.system.regionTemplates[i]?.behaviours){
+            regionTemplate.behaviours = new Set([ ...this.system.regionTemplates[i].behaviours ]);
+          } else {
+            regionTemplate.behaviours = new Set([]);
+          }
+        }
       }
-      //console.debug(changed.system.regionTemplates);
       
-      if ((changed.system?.range?.form || changed.system?.range?.form) && this.system?.regionTemplates) {
+      if ((changed.system?.range?.form || changed.system?.range?.origin || changed.system?.range?.size) && this.system?.regionTemplates) {
         for (const [i, regionTemplate] of this.system.regionTemplates.entries()) {
           if (regionTemplate.auto) {
-            if (changed.system.range.form) changed.system.regionTemplates[i].type = changed.system.range.form;
-            if (changed.system.range.area) changed.system.regionTemplates[i].size = changed.system.range.area;
+            if(!['close','area'].includes(changed?.system?.range?.origin) || !['burst','blast','wall'].includes(changed?.system?.range?.form) || (!changed?.system?.range?.form && !this.system.range.area)) {
+              changed.system.regionTemplates[i].auto = false;
+              changed.system.regionTemplates[i].type = 'closeburst';
+              ui.notifications.warn(_loc('DND4EUI.RegionTemplates.AutoReset'), { console: false });
+              changed.system.regionTemplates[i].size = 1;
+            } else {
+              if (changed?.system?.range?.form ||changed?.system?.range?.origin) changed.system.regionTemplates[i].type = `${changed?.system?.range?.origin || this.system.range.origin}${changed?.system?.range?.form || this.system.range.form}`;
+              if (changed?.system?.range?.area) changed.system.regionTemplates[i].size = changed.system.range.area;
+            }
           }
         }
       }
@@ -1980,21 +1998,43 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 	/**
 	 * Create a region template based on this ability's distance data.
 	 * @param {RegionPlacementOptions} [options={}] Options to forward to canvas.regions.placeRegion.
+   * @param {int} [regionIndex] Index for the region template; if null, we place the default targeting template (if an AoE), or return an error (if not AoE).
 	 * @returns {Promise<RegionDocument>} The Region document that was placed or null if
 	 *  - the placements of all shapes were skipped,
 	 *  - the dismiss key was pressed,
 	 *  - the game is paused and the user is not a GM, or
 	 *  - the Region creation was rejected by preCreate.
 	 */
-	async placeTemplate(options = {}) {
-		if (!this.hasAreaTarget && !this.system.effectType.aura) {
-			const msg = "This item does not have an area target or aura effect.";
-			ui.notifications.error(msg, { console: false });
-			throw new Error(msg);
-		}
-
-		// Special case
-		//if (this.distance.type === "aura") options.attachToToken ??= true;
+	async placeTemplate(options = {}, regionIndex = null) {
+    regionTemplate = {};
+		if (regionIndex != null) {
+      let msg = null;
+      if (this.system.regionTemplates.length === 0) {
+        msg = "This item has no region templates configured.";
+      } else if (this.system.regionTemplates.length < regionIndex + 1) {
+        msg = "This item has no region templates configured.";
+      }
+      if (msg) {
+        ui.notifications.error(msg, { console: false });
+        throw new Error(msg);
+      } else {
+        regionTemplate = this.system.regionTemplates[regionIndex];
+        console.debug(regionTemplate);
+      }
+    } else {
+      if (!this.hasAreaTarget) {
+        const msg = "This item does not have an area target.";
+        ui.notifications.error(msg, { console: false });
+        throw new Error(msg);
+      } else {
+        regionTemplate.size = this.system.range.area;
+        regionTemplate.type = `${this.system.range.origin}${this.system.range.form}`;
+        regionTemplate.target = this.system.autoTarget;
+      }
+    }
+    
+		// Check if the region should move with the token
+		if (regionTemplate.type === "aura" || regionTemplate?.attach) options.attachToToken ??= true;
 
 		/** @type {TokenDocument4e} */
 		const tokenInfo = this.actor?.token ?? this.actor?.getActiveTokens(true, true)[0];
@@ -2004,18 +2044,7 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 			throw new Error(msg);
 		}
     
-		const isAura = this.system.effectType.aura;
-		const areaType = isAura ? "aura" : `${this.system.range.origin}${this.system.range.form}`;
-
-		const auraProperties = {
-			type: "emanation",
-			radius: "auraSize",
-		};
-
-		// Special case
-		if (isAura) options.attachToToken ??= true;
-
-		const { type, count, ...shapeProperties } = isAura ? auraProperties : CONFIG.DND4E.rangeForm[this.system.range.form].shape;
+		const { type, count, ...shapeProperties } = CONFIG.DND4E.regionShape[regionTemplate.type];
 		const shapeCount = typeof count === "string" ? this.system.range[count] : 1;
 
 		const shapes = Array.fromRange(shapeCount).map(() => {
@@ -2023,65 +2052,55 @@ export default class Item4e extends BaseDocumentMixin(foundry.documents.Item) {
 			for (const [key, path] of Object.entries(shapeProperties)) {
 				shapeData[key] = utils.evaluateFormula(this.system.range[path], this.actor?.getRollData(), { strict: true, contextName: "templateData" }) * canvas.dimensions.distancePixels;
 			}
-
-			// Special case
-			if (isAura) {
-				shapeData.base = {
-					hole: false,
-					type: "token",
-					x: 0,
-					y: 0,
-					width: tokenInfo.width,
-					height: tokenInfo.width,
-					shape: tokenInfo.shape,
-				};
-			} else {
-        switch (areaType) {
-          case "closeblast":
-            shapeData.anchorX = 0.5;
-            shapeData.anchorY = 1;
-            break;
-          case "closeburst":
-            shapeData.base = {
-              hole: !this.system.autoTarget.includeSelf,
-              type: "token",
-              x: 0,
-              y: 0,
-              width: tokenInfo.width,
-              height: tokenInfo.width,
-              shape: tokenInfo.shape,
-            };
-            break;
-          case "areaburst":
-            shapeData.base = {
-              hole: false,
-              type: "rectangle",
-              x: 0,
-              y: 0,
-              width: canvas.dimensions.distancePixels,
-              height: canvas.dimensions.distancePixels,
-              shape: "rectangle",
-              anchorX: 0.5,
-              anchorY: 0.5,
-            };
-            break;
-          case "areawall":
-          case "closewall": // Special wall handling since it's a bunch of 1 x 1 spots.
-            shapeData.width ??= canvas.dimensions.distancePixels;
-            shapeData.height ??= canvas.dimensions.distancePixels;
-            shapeData.anchorX = 0.5;
-            shapeData.anchorY = 0.5;
-            break;
-        }
+      switch (regionTemplate.type) {
+        case "aura":
+          shapeData.base = {
+            hole: false,
+            type: "token",
+            x: 0,
+            y: 0,
+            width: tokenInfo.width,
+            height: tokenInfo.width,
+            shape: tokenInfo.shape,
+          };
+        case "closeburst":
+          shapeData.base = {
+            hole: !regionTemplate.autoTarget.includeSelf,
+            type: "token",
+            x: 0,
+            y: 0,
+            width: tokenInfo.width,
+            height: tokenInfo.width,
+            shape: tokenInfo.shape,
+          };
+          break;
+        case "areaburst":
+          shapeData.base = {
+            hole: false,
+            type: "rectangle",
+            x: 0,
+            y: 0,
+            width: canvas.dimensions.distancePixels,
+            height: canvas.dimensions.distancePixels,
+            shape: "rectangle",
+            anchorX: 0.5,
+            anchorY: 0.5,
+          };
+          break;
+        case "wall":
+        case "closewall": 
+        case "areawall": // Special wall handling since it's a bunch of 1 x 1 spots.
+          shapeData.width ??= canvas.dimensions.distancePixels;
+          shapeData.height ??= canvas.dimensions.distancePixels;
+          break;
       }
-
 			return shapeData;
 		});
 
 		const regionData = {
 			shapes,
-			name: `${this.parent.name} - ${this.name}`,
-			color: game.user.color,
+			name: regionTemplate?.label ? `${regionTemplate.label} (${this.name} - ${this.parent.name})` : `${this.name} (${this.parent.name})`,
+			color: regionTemplate?.colour || game.user.color,
 			levels: [canvas.level.id],
 			highlightMode: "coverage",
 			displayMeasurements: true,
