@@ -1629,27 +1629,14 @@ DND4E.rangeForm = {
 	burst: {
 		label: "DND4E.RANGE.Burst",
 		abbr: "DND4E.RANGE.ABBR.Burst",
-		shape: {
-			type: "emanation",
-			radius: "area",
-		},
 	},
 	blast: {
 		label: "DND4E.RANGE.Blast",
 		abbr: "DND4E.RANGE.ABBR.Blast",
-    shape: {
-			type: "rectangle",
-			width: "area",
-			height: "area",
-		},
 	},
 	wall: {
 		label: "DND4E.RANGE.Wall",
 		abbr: "DND4E.RANGE.ABBR.Wall",
-		shape: {
-			type: "rectangle",
-			count: "area",
-		},
 	},
 	beast: {
 		label: "DND4E.RANGE.Beast",
@@ -1662,32 +1649,43 @@ DND4E.rangeForm = {
 };
 preLocalize("rangeForm", { keys: ["label", "abbr"], sort: false });
 
-// Power Range - Form Component
+// Effect Shapes for Region template config
 DND4E.regionShapes = {
-	burst: {
-		label: "DND4E.RANGE.Burst",
-		abbr: "DND4E.RANGE.ABBR.Burst",
+	closeburst: {
+		label: "DND4EUI.RegionTemplates.CloseBurst",
     type: "emanation",
-    radius: "area",
+    radius: "size",
 	},
-	blast: {
-		label: "DND4E.RANGE.Blast",
-		abbr: "DND4E.RANGE.ABBR.Blast",
+	closeblast: {
+		label: "DND4EUI.RegionTemplates.CloseBlast",
     type: "rectangle",
-    width: "area",
-    height: "area",
+    width: "size",
+    height: "size",
+    anchorX: 0.5,
+    anchorY: 1,
 	},
-	wall: {
-		label: "DND4E.RANGE.Wall",
-		abbr: "DND4E.RANGE.ABBR.Wall",
+	areaburst: {
+		label: "DND4EUI.RegionTemplates.AreaBurst",
+    type: "emanation",
+    radius: "size",
+	},
+	areablast: {
+		label: "DND4EUI.RegionTemplates.AreaBlast",
     type: "rectangle",
-    count: "area",
+    width: "size",
+    height: "size",
 	},
 	aura: {
 		label: "DND4E.Aura",
-		abbr: "DND4E.Aura",
     type: "emanation",
-    radius: "area",
+    radius: "size",
+	},
+	wall: {
+		label: "DND4E.RANGE.Wall",
+    type: "rectangle",
+    count: "size",
+    anchorX: 0.5,
+    anchorY: 0.5,
 	},
 };
 preLocalize("regionShapes", { keys: ["label", "abbr"], sort: false });
