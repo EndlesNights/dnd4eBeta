@@ -940,9 +940,9 @@ export default class ActorSheet4e extends foundry.applications.api.HandlebarsApp
    * @param {itemData} itemData
    * @private
    */
-	_preparePowerRangeText(itemData) {
+	async _preparePowerRangeText(itemData) {
     const item = this.actor.items.get(itemData._id);
-		itemData.rangeDisplay = item.getRangeDisplay();
+		itemData.rangeDisplay = await item.getRangeDisplay();
 	}
 	/* -------------------------------------------- */
 

@@ -118,7 +118,7 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 		},
 		regions: {
 			template: "systems/dnd4e/templates/items/tabs/regions.hbs",
-			scrollable: [""],
+			scrollable: [".scrollable"],
 		},
 		macros: {
 			template: "systems/dnd4e/templates/items/tabs/macros.hbs",
@@ -591,6 +591,10 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 		}
     
 		context.systemFields = this.document.system.schema.fields;
+    //Add regionTemplate fieldnames for FormGroup use
+    for (const [i, regionTemplate] of context.system.regionTemplates.entries()) {
+      regionTemplate.fieldNames = { colour: `system.regionTemplates.${i}.colour` };
+    }
 
 		return context;
 	}
@@ -1703,10 +1707,11 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 		// Add new region
 		if (action === "addRegion") {
 			await this.submit(event); // Submit any unsaved changes
-			const regionTemplates = this.item.system.regionTemplates;
+			const regionTemplates = foundry.utils.duplicate(this.item.system.regionTemplates);
 			return this.item.update({ "system.regionTemplates": regionTemplates.concat([{
 				shape: "blast",
 				size: "1",
+        behaviours: new Set([])
 			}]) });
 		}
 

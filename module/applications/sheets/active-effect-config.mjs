@@ -52,7 +52,7 @@ export default class ActiveEffectConfig4e extends foundry.applications.sheets.Ac
 		},
 		behaviors: {
 			template: "systems/dnd4e/templates/items/tabs/behaviors.hbs",
-			scrollable: [""],
+			scrollable: [".scrollable"],
 		},
 		activation: {
 			template: "systems/dnd4e/templates/sheets/active-effect/activation.hbs",
