@@ -1,36 +1,66 @@
 <section class="tab scrollable{{#if tab.active}} active{{/if}} {{tab.id}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
 
   <section class="regions">
-    <div class="regions-header flexrow">
-      <p>{{localize 'DND4EUI.RegionHint'}} <i data-tooltip="{{ localize 'DND4EUI.RegionHintEx' }}" class="fa-solid fa-circle-question"></i></p>
+    <div class="regions-header form-intro flexrow">
+      <div>
+        <label>{{localize 'DND4EUI.RegionTemplates.RegionHint'}}</label>
+        <label class="hint">{{ localize 'DND4EUI.RegionTemplates.RegionHintEx'}}</label>
+      </div>
       <div class="form-group right">
         <a class="region-control region-add label" data-action="addRegion">{{localize "DND4EUI.AddNew"}}</a>
       </div>
     </div>
     {{#each system.regionTemplates as |regionTemplate i|}}
-    <fieldset class="collapsible form-group vertical collapsed" data-region-number="{{@index}}">
-      <legend class="fieldset-expand-toggle" data-action="expandRegion">{{localize 'Region'}} {{@index}}</legend>
+    <fieldset class="collapsible form-group vertical" data-region-number="{{@index}}">
+      <legend class="fieldset-expand-toggle" data-action="expandRegion">[{{@index}}] {{regionTemplate.label}} ({{lookup (lookup ../config.regionShapes regionTemplate.type) 'label'}} {{regionTemplate.size}})
+        <a class="region-control region-delete" data-action="deleteRegion" data-tooltip="{{localize 'DND4EUI.Delete'}}"><i class="fas fa-trash"></i></a></legend>
       <div class="form-group tight full-row">
-        <div class="form-group tight{{#if regionTemplate.auto}} disabled{{/if}}">
-          <label {{#if regionTemplate.auto}}class="disabled"{{/if}}>{{localize 'DND4EUI.RegionShape'}}</label>
-          <select name="system.regionTemplates.{{@index}}.type"{{#if regionTemplate.auto}}disabled{{/if}}>
+        <label>{{localize 'DND4EUI.Display'}}</label>
+        <div class="form-group right">
+          <label>{{localize 'DND4EUI.Label'}}</label>
+          <input name="system.regionTemplates.{{@index}}.label" value="{{regionTemplate.label}}" />
+        </div>
+        {{formGroup ../systemFields.regionTemplates.element.fields.colour value=regionTemplate.colour name=regionTemplate.fieldNames.colour classes="right" rootId=rootId placeholder="#ffffff" localize=true}}
+      </div>
+      <div class="form-group full-row">
+        <label>{{localize 'DND4EUI.RegionTemplates.ShapeAndArea'}}</label>
+        <div class="form-group tight">
+          <label>{{localize 'DND4EUI.RegionTemplates.Type'}}</label>
+          <select name="system.regionTemplates.{{@index}}.type">
             {{selectOptions ../config.regionShapes selected=regionTemplate.type labelAttr="label"}}
+            <option value="auto"{{#if regionTemplate.auto}}selected{{/if}}>{{localize 'DND4EUI.RegionTemplates.Auto'}}</option>
           </select>
         </div>
-        <div class="form-group tight{{#if regionTemplate.auto}} disabled{{/if}}">
-          <label {{#if regionTemplate.auto}}class="disabled"{{/if}}>{{localize "Size"}}</label>
-          <input class="short{{#if regionTemplate.auto}} disabled{{/if}}" name="system.regionTemplates.{{@index}}.size" value="{{regionTemplate.size}}" {{#if regionTemplate.auto}}disabled{{/if}} />
+        <div class="form-group tight">
+          <label >{{localize "DND4E.RANGE.Size"}}</label>
+          <input class="short" name="system.regionTemplates.{{@index}}.size" value="{{regionTemplate.size}}" />
         </div>
-        <label class="checkbox">
-          <input class="checkbox" type="checkbox" name="system.regionTemplates.{{@index}}.auto" data-dtype="Boolean" {{checked regionTemplate.auto}}>
-          <span class="label">{{localize 'DND4EUI.UsePowerArea'}}</span>
-        </label>
-        <a class="region-control region-delete right" data-action="deleteRegion" data-tooltip="{{localize 'DND4EUI.Delete'}}"><i class="fas fa-trash"></i></a>
+        <div class="form-group right">
+          <label class="checkbox tight{{#if (eq regionTemplate.type 'aura')}} disabled{{/if}}">
+            <input class="checkbox" type="checkbox" name="system.regionTemplates.{{@index}}.attach" data-dtype="Boolean" {{#if (eq regionTemplate.type 'aura')}}checked disabled{{else}}{{checked regionTemplate.attach}}{{/if}}>
+            <span class="label">{{localize 'DND4EUI.RegionTemplates.Attach'}}</span>
+          </label>
+        </div>
+      </div>
+      <div class="form-group full-row">
+        <label>{{ localize 'DND4E.AutoTarget' }} <i data-tooltip="{{ localize 'DND4EUI.RegionTemplates.TargetingHint' }}" class="fa-solid fa-circle-question"></i></label>
+        <div class="form-group tight">
+          <label>{{ localize 'TOKEN.FIELDS.disposition.label' }}</label>
+          <select name="system.regionTemplates.{{@index}}.target.mode">
+            {{selectOptions ../config.autoTargetModes selected=regionTemplate.target.mode}}
+          </select>
+          {{#unless (eq regionTemplate.target.mode "none")}}{{#unless (eq regionTemplate.target.mode "enemies")}}
+          <label class="checkbox right">
+            <input class="checkbox" type="checkbox" name="system.regionTemplates.{{@index}}.target.includeSelf" data-dtype="Boolean" {{checked regionTemplate.target.includeSelf}}>
+            <span class="label">{{ localize 'DND4E.AutoTargetIncludeSelf' }}</span>
+          </label>
+          {{/unless}}{{/unless}}
+        </div>        
       </div>
       
       {{#if (laden regionTemplate.behaviours)}}
       <fieldset class="attached behaviours" data-pseudo-document-name="PowerBehavior">
-        <legend>{{localize 'DND4EUI.IncludedBehaviours'}}</legend>
+        <legend>{{localize 'DND4EUI.RegionTemplates.RegionBehaviours'}}</legend>
         {{#each ../document.system.behaviors as |behaviour i|}}
         {{#if (contains uuid regionTemplate.behaviours)}}
         <div class="draggable behaviour flexrow" data-pseudo-id="{{id}}" data-pseudo-uuid="{{uuid}}">
@@ -38,15 +68,15 @@
           <h3 class="behaviour-heading">{{name}}</h3>
           <div class="flexrow behaviour-controls">
             <button type="button" data-action="renderPseudoDocumentSheet" class="icon fa-fw fa-solid fa-cog"></button>
-            <button data-tooltip="{{localize 'Detach this Behaviour from this Region'}}" type="button" data-action="detachBehaviour" class="icon fa-fw fa-solid fa-link-simple-slash"></button>
-            <button type="button" data-action="deletePseudoDocument" class="icon fa-fw fa-solid fa-trash"></button>
+            <button data-tooltip="{{localize 'DND4EUI.RegionTemplates.Detach'}}" type="button" data-action="detachBehaviour" class="icon fa-fw fa-solid fa-link-simple-slash"></button>
+            <button type="button" data-tooltip="{{localize 'DND4EUI.Delete'}}" data-action="deletePseudoDocument" class="icon fa-fw fa-solid fa-trash"></button>
           </div>
         </div>
         {{/if}}
         {{/each}}
         {{!-- <button type="button" data-action="createPseudoDocument" data-region-index="{{@index}}">
           <i class="{{powerBehaviorIcon}}"></i>
-          {{localize "DOCUMENT.Create" type=(localize "DND4E.Behavior")}}
+          {{localize 'DOCUMENT.Create' type=(localize 'DND4E.Behavior')}}
         </button> --}}
       </fieldset>
       {{/if}}
@@ -56,15 +86,14 @@
     
   </section>
   <fieldset class="unattached behaviours" data-pseudo-document-name="PowerBehavior">
-    <legend>{{localize 'DND4EUI.AvailableBehaviours'}}</legend>
+    <legend>{{localize 'DND4EUI.RegionTemplates.AvailableBehaviours'}}</legend>
     {{#each document.system.behaviors as |behaviour i|}}
-      {{log behaviour}}
       {{#unless (contains uuid ../attachedBehaviours)}}
       <div class="draggable behaviour flexrow" data-pseudo-id="{{id}}" data-pseudo-uuid="{{uuid}}">
         <img class="pre-img" src="{{img}}" alt="{{name}}">
         <h3 class="behaviour-heading">{{name}}</h3>
         <div class="flexrow behaviour-controls">
-          <button data-tooltip="{{localize 'Configure Behaviour'}}" type="button" data-action="renderPseudoDocumentSheet" class="icon fa-fw fa-solid fa-cog"></button>
+          <button data-tooltip="{{localize 'DND4EUI.RegionTemplates.ConfigureBehaviour'}}" type="button" data-action="renderPseudoDocumentSheet" class="icon fa-fw fa-solid fa-cog"></button>
           <div class="region-attach-combo flexrow">
             <select class="target-region behaviors-{{@index}}-targetRegion">
               <option value="" label="" />
@@ -72,16 +101,16 @@
               <option value="{{i}}" label="{{localize 'Region'}} {{i}}" />
             {{/each}}
             </select>
-            <button data-tooltip="{{localize 'Attach this Behaviour to the selected Region'}}" type="button" data-action="attachBehaviour" class="icon fa-fw fa-solid fa-link-simple attach-region"></button>
+            <button data-tooltip="{{localize 'DND4EUI.RegionTemplates.AttachBehaviour'}}" type="button" data-action="attachBehaviour" class="icon fa-fw fa-solid fa-link-simple attach-region"></button>
           </div>
-          <button data-tooltip="{{localize 'Delete Behaviour'}}" type="button" data-action="deletePseudoDocument" class="icon fa-fw fa-solid fa-trash"></button>
+          <button data-tooltip="{{localize 'DND4EUI.Delete'}}" type="button" data-action="deletePseudoDocument" class="icon fa-fw fa-solid fa-trash"></button>
         </div>
       </div>
       {{/unless}}
     {{/each}}
     <button type="button" data-action="createPseudoDocument">
       <i class="{{powerBehaviorIcon}}"></i>
-      {{localize "DOCUMENT.Create" type=(localize "DND4E.Behavior")}}
+      {{localize 'DOCUMENT.Create' type=(localize 'DND4E.Behavior')}}
     </button>
   </fieldset>
   
