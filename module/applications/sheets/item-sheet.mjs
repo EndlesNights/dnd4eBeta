@@ -62,16 +62,24 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 			addSpecial: ItemSheet4e.#onOneTextControl,
 			deleteSpecial: ItemSheet4e.#onOneTextControl,
 			configureClassSkills: ItemSheet4e.#onConfigureClassSkills,
+			// Effect actions
 			createPowerEffect: ItemSheet4e.#onPowerEffectControl,
 			editPowerEffect: ItemSheet4e.#onPowerEffectControl,
 			deletePowerEffect: ItemSheet4e.#onPowerEffectControl,
 			manageActiveEffect: ItemSheet4e.#onManageActiveEffect,
+			// Macro actions
 			addMacro: ItemSheet4e.#onMacroControl,
 			deleteMacro: ItemSheet4e.#onMacroControl,
 			expandMacro: ItemSheet4e.#onMacroControl,
+			addRegion: ItemSheet4e.#onRegionControl,
+			deleteRegion: ItemSheet4e.#onRegionControl,
+			expandRegion: ItemSheet4e.#onRegionControl,
+			// Pseudodocument actions
 			createPseudoDocument: ItemSheet4e.#createPseudoDocument,
 			deletePseudoDocument: ItemSheet4e.#deletePseudoDocument,
 			renderPseudoDocumentSheet: ItemSheet4e.#renderPseudoDocumentSheet,
+			attachBehaviour: ItemSheet4e.#attachBehaviour,
+			detachBehaviour: ItemSheet4e.#detachBehaviour,
 			// Container actions
 			itemRoll: ItemSheet4e.#onItemRoll,
 			editItem: ItemSheet4e.#onItemControl,
@@ -108,9 +116,9 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 			template: "systems/dnd4e/templates/items/tabs/effects.hbs",
 			scrollable: [""],
 		},
-		behaviors: {
-			template: "systems/dnd4e/templates/items/tabs/behaviors.hbs",
-			scrollable: [""],
+		regions: {
+			template: "systems/dnd4e/templates/items/tabs/regions.hbs",
+			scrollable: [".scrollable"],
 		},
 		macros: {
 			template: "systems/dnd4e/templates/items/tabs/macros.hbs",
@@ -149,10 +157,10 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 					condition: (item) => item.type !== "ritual",
 				},
 				{
-					id: "behaviors",
-					label: "DND4E.BehaviorPl",
+					id: "regions",
+					label: "Regions",
 					// Custom logic, not core
-					condition: (item) => item.hasAreaTarget,
+					condition: (item) => ["power","consumable"].includes(item.type),
 				},
 				{
 					id: "macros",
@@ -310,7 +318,7 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 		const context = await super._prepareContext(options);
 		const itemData = this.item.toObject(false);
 
-		context.labels = this.item.labels;
+		context.labels = await this.item.getLabels();
 		context.config = CONFIG.DND4E;
 
 		// Item Type, Status, and Details
@@ -320,7 +328,7 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 		context.itemType = itemData.type;
 		context.itemTypeLabel = _loc(`TYPES.Item.${itemData.type}`);
 		context.itemStatus = this._getItemStatus(itemData);
-		context.itemProperties = this._getItemProperties(itemData);
+		context.itemProperties = this._getItemProperties(itemData,context.labels);
 
 		context.isPhysical = ("quantity") in itemData.system;
 
@@ -446,33 +454,55 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 			context.itemData = context.itemData.toSorted((a, b) => (a.sort || 0) - (b.sort || 0));
 		}
 
-		if (itemData.system?.rangeType && (itemData.system?.consumableType != "ammo")) {
-			if (!["personal", "closeBurst", "closeBlast", "", "touch"].includes(itemData.system.rangeType)) itemData.system.isRange = true;
-			if (["closeBurst", "closeBlast", "rangeBurst", "rangeBlast", "wall"].includes(itemData.system.rangeType)) itemData.system.isArea = true;
-			if (["none", "enemies"].includes(itemData.system.autoTarget.mode)) itemData.system.excludeUserFromTargeting = true;
-
+		if (itemData.system?.range && (itemData.system?.consumableType != "ammo")) {
 			itemData.system.isRecharge = itemData.system?.useType === "recharge";
+			itemData.system.isRange = (["area", "ranged"].includes(itemData.system.range.origin)) || (["special", "variable"].includes(itemData.system.range.origin) && ["weapon", "touch"].includes(itemData.system.range?.form || ''));
+			itemData.system.isArea = (["burst", "blast", "wall"].includes(itemData.system.range?.form || '')) || (["special", "variable"].includes(itemData.system.range.origin) && !["weapon", "touch"].includes(itemData.system.range?.form || ''));
+			itemData.system.excludeUserFromTargeting = ["none", "enemies"].includes(itemData.system.autoTarget?.mode);
+
+      if(['power','consumable'].includes(itemData.type)){
+        //Setup valid range.form choices
+        context.rangeForms = !itemData.system.range?.origin ? CONFIG.DND4E.rangeForm : Object.keys(CONFIG.DND4E.rangeForm).filter((key) => CONFIG.DND4E.rangeOrigin[itemData.system.range.origin].valid.includes(key)).reduce((cur, key) => { return Object.assign(cur, { [key]: CONFIG.DND4E.rangeForm[key] })}, {});
+        if(['implement','none'].includes(itemData.system.weaponType)) delete context.rangeForms.weapon;
+        context.rangeFormRequired = ['close','area'].includes(itemData.system.range.origin);
+      }
 
 			//Setup range and area keys
 			let autoKeys = {};
-			if (["melee", "touch", "reach"].includes(itemData.system.rangeType)) autoKeys.melee = { label: _loc("DND4E.Melee") };
-			if (["range"].includes(itemData.system.rangeType)) autoKeys.ranged = { label: _loc("DND4E.rangeRanged") };
-			if (["rangeBurst", "rangeBlast", "wall"].includes(itemData.system.rangeType)) autoKeys.area = { label: _loc("DND4E.rangeArea") };
-			if (["closeBurst", "closeBlast"].includes(itemData.system.rangeType)) autoKeys.close = { label: _loc("DND4E.rangeClose") };
-			if (["closeBurst", "rangeBurst"].includes(itemData.system.rangeType)) autoKeys.burst = { label: _loc("DND4E.rangeJustBurst") };
-			if (["closeBlast", "rangeBlast"].includes(itemData.system.rangeType)) autoKeys.blast = { label: _loc("DND4E.rangeJustBlast") };
+			if (itemData.system.range.origin == "melee") autoKeys.melee = { label: _loc("DND4E.RANGE.Melee") };
+			if (itemData.system.range.origin == "ranged") autoKeys.ranged = { label: _loc("DND4E.RANGE.Ranged") };
+			if (itemData.system.range.origin == "area") autoKeys.area = { label: _loc("DND4E.RANGE.Area") };
+			if (itemData.system.range.origin == "close") autoKeys.close = { label: _loc("DND4E.RANGE.Close") };
+			if (itemData.system.range.form == "burst") autoKeys.burst = { label: _loc("DND4E.RANGE.Burst") };
+			if (itemData.system.range.form == "blast") autoKeys.blast = { label: _loc("DND4E.RANGE.Blast") };
 			itemData.system.autoKeys = autoKeys;
-			if (itemData.system.rangeType == "weapon") {
-				if (itemData.system.weaponType == "melee") autoKeys.melee = { label: _loc("DND4E.Melee") };
-				else if (itemData.system.weaponType == "ranged") autoKeys.ranged = { label: _loc("DND4E.rangeRanged") };
+			if (itemData.system.range.form == "weapon") {
+				if (itemData.system.range.origin == "melee") autoKeys.melee = { label: _loc("DND4E.RANGE.Melee") };
+				else if (itemData.system.range.origin == "ranged") autoKeys.ranged = { label: _loc("DND4E.RANGE.Ranged") };
 				else {
 					const weaponUse = (context.document?.parent ? utils.getWeaponUse(itemData.system, context.document.parent) : null);
 					if (weaponUse != null) {
-						if (weaponUse.system.isRanged) autoKeys.ranged = { label: _loc("DND4E.rangeRanged") };
-						else autoKeys.melee = { label: _loc("DND4E.Melee") };
+						if (weaponUse.system.isRanged) autoKeys.ranged = { label: _loc("DND4E.RANGE.Ranged") };
+						else autoKeys.melee = { label: _loc("DND4E.RANGE.Melee") };
 					}
 				}
 			}
+      
+      //Get range labels
+      context.rangeDisplay = await this.item.getRangeDisplay();
+      
+      //Setup region behaviours lists
+			//context.behavioursField = this.document.system.schema.getField("regionTemplates","behaviours");
+      //console.debug(context.behavioursField);
+      context.attachedBehaviours = new Set([]);
+      for (const regionTemplate of itemData.system.regionTemplates) {
+        //console.debug(regionTemplate?.behaviours);
+        if (regionTemplate?.behaviours.size !== 0) {
+          const tempSet = new Set([ ...context.attachedBehaviours, ...regionTemplate.behaviours ]);
+          context.attachedBehaviours = tempSet;
+        }
+      }
+      //console.debug(context.attachedBehaviours);
 		}
 
 		// Weapon Properties
@@ -559,10 +589,12 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 			context.shouldHideMacroType.push(CONFIG.DND4E.macroLaunchOrder[macro.launchOrder]?.hideType ?? false);
 			context.editorLangs.push(macro?.type === "script" ? "javascript" : "");
 		}
-
+    
 		context.systemFields = this.document.system.schema.fields;
-
-		context.systemFields = this.document.system.schema.fields;
+    //Add regionTemplate fieldnames for FormGroup use
+    for (const [i, regionTemplate] of context.system.regionTemplates.entries()) {
+      regionTemplate.fieldNames = { colour: `system.regionTemplates.${i}.colour` };
+    }
 
 		return context;
 	}
@@ -1043,10 +1075,9 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 	 * @returns {Array}
 	 * @private
 	 */
-	_getItemProperties(item) {
-		//console.debug(this.item.labels);
+	_getItemProperties(item,labels) {
+		//console.debug(labels);
 		const props = [];
-		const labels = this.item.labels || {};
 
 		if (item?.type === "weapon") {
 			props.push(`<li class="weapon-summary">${CONFIG.DND4E.weaponTypes[item.system.weaponType]}</li>`);
@@ -1172,7 +1203,7 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 	_updateObject(event, formData) {
 
 		// TODO: This can be removed once 0.7.x is release channel
-		if (!formData.system) formData = foundry.utils.expandObject(formData);
+		//if (!formData.system) formData = foundry.utils.expandObject(formData);
 
 		// Handle Damage Array
 		const damage = formData.system?.damage;
@@ -1625,13 +1656,13 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 	/**
 	 * Add or remove a macro
 	 * @this {ItemSheet4e}
-	 * @param {Event} event     		The original click event
-	 * @param {HTMLElement} target	    The target of the event
+	 * @param {Event} event     		  The original click event
+	 * @param {HTMLElement} target	  The target of the event
 	 * @returns {Promise}
 	 */
 	static async #onMacroControl(event, target) {
 		const action = target.dataset.action;
-		// Add new damage component
+		// Add new macro
 		if (action === "addMacro") {
 			await this.submit(event); // Submit any unsaved changes
 			const macros = this.item.system.macros;
@@ -1646,7 +1677,7 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 			}]) });
 		}
 
-		// Remove a damage component
+		// Remove a macro
 		if (action === "deleteMacro") {
 			await this.submit(event); // Submit any unsaved changes
 			const macro = target.closest(".collapsible");
@@ -1663,6 +1694,45 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 
 	}
 
+
+	/**
+	 * Add or remove a region
+	 * @this {ItemSheet4e}
+	 * @param {Event} event     		  The original click event
+	 * @param {HTMLElement} target	  The target of the event
+	 * @returns {Promise}
+	 */
+	static async #onRegionControl(event, target) {
+		const action = target.dataset.action;
+		// Add new region
+		if (action === "addRegion") {
+			await this.submit(event); // Submit any unsaved changes
+			const regionTemplates = foundry.utils.duplicate(this.item.system.regionTemplates);
+			return this.item.update({ "system.regionTemplates": regionTemplates.concat([{
+				shape: "blast",
+				size: "1",
+        behaviours: new Set([])
+			}]) });
+		}
+
+		// Remove a region
+		if (action === "deleteRegion") {
+			await this.submit(event); // Submit any unsaved changes
+			const region = target.closest(".collapsible");
+			const index = region.getAttribute("data-region-number");
+			const regionTemplates = foundry.utils.duplicate(this.item.system.regionTemplates);
+			regionTemplates.splice(index, 1);
+			return this.item.update({ "system.regionTemplates": regionTemplates });
+		}
+
+		// Expand region text
+		if (action === "expandRegion") {
+			target.parentElement.classList.toggle("collapsed");
+		}
+
+	}
+  
+  
 	/* -------------------------------------------------- */
 
 	/**
@@ -1674,6 +1744,8 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 	static async #createPseudoDocument(event, target) {
 		const documentName = target.closest("[data-pseudo-document-name]").dataset.pseudoDocumentName;
 		const type = target.closest("[data-pseudo-type]")?.dataset.pseudoType;
+		const regionIndex = target.getAttribute("data-region-index") || null;
+    const activeRegion = this.document.system.regionTemplates[regionIndex];
 		/** @type {ModelCollection} */
 		const collection = this.document.getEmbeddedCollection(documentName);
 		const Cls = collection.documentClass;
@@ -1681,10 +1753,12 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 		// Ensure the new document has a non-zero sort value
 		const sort = (collection.sortedContents.at(-1)?.sort ?? 0) + CONST.SORT_INTEGER_DENSITY;
 
+    //console.debug(this);
 		if (!type && (foundry.utils.isSubclass(Cls, dnd4e.data.pseudoDocuments.TypedPseudoDocument))) {
 			await Cls.createDialog({ sort }, { parent: this.document });
 		} else {
 			await Cls.create({ sort, type }, { parent: this.document });
+      //To do: Find a way to get the new document's UUID and add it to activeRegion's behaviours set!
 		}
 	}
 
@@ -1718,4 +1792,42 @@ export default class ItemSheet4e extends foundry.applications.api.HandlebarsAppl
 	}
 
 	/* -------------------------------------------- */
+  
+	/**
+	 * Attach a behaviour pseudo-document to a region on the same item
+	 * @this ItemSheet4e
+	 * @param {PointerEvent} event    The initiating click event.
+	 * @param {HTMLElement} target    The capturing HTML element which defined a [data-action].
+	 */
+	static async #attachBehaviour(event, target) {
+    await this.submit(event); // Submit any unsaved changes
+    const pseudoId = target.closest("[data-pseudo-uuid]").getAttribute("data-pseudo-uuid");
+    const regionIndex = target.previousElementSibling.value;
+    if(pseudoId && regionIndex){
+      const regionTemplates = this.document.system.regionTemplates;
+      regionTemplates[regionIndex].behaviours.add(pseudoId);
+      return this.item.update({ 'system.regionTemplates': regionTemplates });
+    }
+	}
+
+	/* -------------------------------------------------- */
+  
+	/**
+	 * Detach a behaviour pseudo-document from a region template
+	 * @this ItemSheet4e
+	 * @param {PointerEvent} event    The initiating click event.
+	 * @param {HTMLElement} target    The capturing HTML element which defined a [data-action].
+	 */
+	static async #detachBehaviour(event, target) {
+    await this.submit(event); // Submit any unsaved changes
+    const pseudoId = target.closest("[data-pseudo-uuid]").getAttribute("data-pseudo-uuid");
+    const regionIndex = target.closest("[data-region-number]").getAttribute("data-region-number") || null;
+    if(pseudoId && regionIndex != null){
+      const regionTemplates = this.document.system.regionTemplates;
+      regionTemplates[regionIndex].behaviours.delete(pseudoId);
+      return this.item.update({ 'system.regionTemplates': regionTemplates });
+    }
+	}
+
+	/* -------------------------------------------------- */
 }

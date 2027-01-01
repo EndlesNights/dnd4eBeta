@@ -77,9 +77,9 @@
           {{/each}}
           {{else}}
           <div class="item-detail power-detail item-range" data-tooltip="{{item.system.rangeText}}">
-            <label>{{item.system.rangeTextShort}}</label>
-            {{#if item.system.rangeTextBlock}}
-            <label class="range-number">{{item.system.rangeTextBlock}}</label>
+            <label>{{item.rangeDisplay.rangeTextShort}}</label>
+            {{#if item.rangeDisplay.rangeTextBlock}}
+            <label class="range-number">{{item.rangeDisplay.rangeTextBlock}}</label>
             {{/if}}
           </div>
           <div class="item-detail power-detail item-action" data-tooltip="{{lookup (lookup ../../config.abilityActivationTypes item.system.actionType) 'label'}}">
