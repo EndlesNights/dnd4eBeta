@@ -1567,7 +1567,7 @@
     "SingleValue": "{origin} {value}",
     "SingleWeaponValue": "{origin} {form} {value}",
     "ABBR": {
-      "Area": "A-{form}{area}({range})",
+      "Area": "A-{form}{area}[{range}]",
       "Close": "C-{form}{range}"
     }
   }
@@ -1994,7 +1994,6 @@
 	"AutoCardTip": "<strong>ON:</strong> The chat card will be generated from the provided Details, with styling applied automatically. If no flavor text is provided, the Description text will be used in its place.<br /><strong>OFF:</strong> The chat card will only use the Description text. Styling is up to the user.",
 	"AutoFromConfig": "Automatic (from Config)",
 	"AutoFromConfigTip": "These keywords have been inferred from the power's settings. If something looks wrong, the config may need updating!",
-  "AvailableBehaviours": "Available Behaviors",
 	"ChatFlavor": "Flavor Text",
 	"ChatFlavorPlaceholder": "If this is not set, text from the Description tab will be used instead",
 	"ConditionalBonuses": "Conditional Modifiers",
@@ -2030,10 +2029,13 @@
 	"Import": "Import",
 	"ImportJSONInput": "Input JSON to import in the field below",
 	"ImportJSONUpload": "Upload JSON",
-  "IncludedBehaviours": "Included Behaviors",
 	"Label": "Label",
 	"LoadLimits": "Load Limits",
 	"LoadLimitsTip": "Configure how much this character can lift or drag without penalty.",
+  "MACROS": {
+    "MacroHint": "Expert users can add macros to let this item trigger arbitrary JavaScript code.",
+    "MacroHintEx": "Macros allow automation of niche/complex effects that are not already covered by the system. BE CAREFUL; they can easily break your game if used incorrectly."
+  },
 	"MissDetailsText": "Miss Text",
 	"MissFormulaTip": "Custom formula for powers with miss damage other than the standard \"half damage\". Leave blank for any other power.",
 	"Mods": "Mods",
@@ -2042,9 +2044,26 @@
 	"PowerTextFieldsPlaceholder": "For Rolls and Formulae, use double square brackets: e.g. [[1d4 + @chaMod]]",
 	"RangeText": "Range Text",
 	"RangeTextHint": "Only required for powers with special range text. If provided, the power card's range field will use this string instead of the normal pattern (e.g. \"Melee Weapon\", \"Close burst 1\", \"Area blast 3 within 10\") selected in system config.",
-  "RegionHint": "Define regions, such as zones or auras, that can be placed from the power card.",
-  "RegionHintEx": "For Area and Close powers, these are in additon to the targeting region provided automatically; you do not need to configure a region just for targeting.",
-  "RegionShape": "Shape",
+  "RegionTemplates": {
+    "AreaBlast": "Area Blast",
+    "AreaBurst": "Area Burst",
+    "AvailableBehaviours": "Available Behaviors",
+    "Attach": "Move with Token",
+    "AttachBehaviour": "Attach this Behavior to the selected Region",
+    "Auto": "Auto (from power)",
+    "AutoFail": "This Power's current area settings are not usable for regions. Try updating them first!",
+    "AutoReset": "Power area is not usable for regions. Automatic regions have been reset to default area.",
+    "CloseBlast": "Close Blast",
+    "CloseBurst": "Close Burst",
+    "ConfigureBehaviour": "Configure Behavior",
+    "DetachBehaviour": "Detach this Behavior from this Region",
+    "RegionBehaviours": "Region Behaviors",
+    "RegionHint": "Define regions, such as zones or auras, that can be placed from the chat card.",
+    "RegionHintEx": "For Area and Close powers, these are in additon to the targeting region provided automatically; you do not need to configure a region just for targeting.",
+    "ShapeAndArea": "Shape and Area",
+    "TargetingHint": "These settings control which tokens will be automatically targeted when placing the region. That means TOKEN SELECTION ONLY; they do NOT control how tokens are affected by any attached behaviours.",
+    "Type": "Type"
+  },
 	"RequirementsText": "Requirement Text",
 	"ResistancesTip": "Nonmagical damage resistance(s) connected to this item",
   "RestoreLegacyStatuses": "Restore Legacy Statuses",
@@ -2070,7 +2089,6 @@
 	"TriggerText": "Trigger Text",
 	"UnknownCondition.Label": "Unknown value",
 	"UnknownCondition.Tip": "No match was found for this id in the current status conditions configuration.",
-  "UsePowerArea": "Use power area",
   "UseWeaponRangeTip": "Locked to \"true\" while range type includes \"weapon\". If a suitable weapon is equipped, its range is displayed here.",
   "NOTIFICATIONS": {
 	"ammoInsufficient": "The {resourceType} requires {quantity} of '{target}' but the character only has {ammoCount}",
