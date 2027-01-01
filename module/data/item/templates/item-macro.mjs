@@ -5,6 +5,7 @@ export default class ItemMacroTemplate extends foundry.abstract.DataModel {
 	static defineSchema() {
 		return {
 			macros: new ArrayField(new SchemaField({
+				label: new StringField({ initial: "" }),
 				type: new StringField({ initial: "script" }),
 				scope: new StringField({ initial: "global" }),
 				launchOrder: new StringField({ initial: "off", required: true, nullable: false, blank: false }),
