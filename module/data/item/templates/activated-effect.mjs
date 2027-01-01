@@ -1,6 +1,6 @@
 import FormulaField from "../../fields/formula-field.mjs";
 
-const { ArrayField, BooleanField, NumberField, SchemaField, StringField, SetField, DocumentUUIDField } = foundry.data.fields;
+const { ArrayField, BooleanField, NumberField, SchemaField, StringField, SetField, DocumentUUIDField, ColorField } = foundry.data.fields;
 
 export default class ActivatedEffectTemplate extends foundry.abstract.DataModel {
 	/** @inheritDoc */
@@ -42,17 +42,16 @@ export default class ActivatedEffectTemplate extends foundry.abstract.DataModel 
 			}),
 			regionTemplates: new ArrayField(
         new SchemaField({
-          size: new FormulaField({ initial: "", deterministic: true }),
+          label: new StringField({ initial: "" }),
+          colour: new ColorField({nullable: false, initial: () => game.user?.color.css || "#ffffff", label: "REGION.FIELDS.color.label"}),
+          size: new FormulaField({ initial: 1, deterministic: true }),
           type: new StringField({ initial: "blast" }),
-          auto: new BooleanField({ initial: true, label: "DND4E.Auto" }),
-          behaviours: new SetField(new StringField({ initial: "" })),
+          attach: new BooleanField({ initial: false }),
+          auto: new BooleanField({ initial: false }),
+          behaviours: new SetField(new StringField({ initial: "" }), { initial: [] }),
           target: new SchemaField({
             mode: new StringField({ initial: "none" }),
             includeSelf: new BooleanField({ initial: true }),
-            value: new StringField({ nullable: true, initial: null }),
-            width: new StringField({ nullable: true, initial: null }),
-            units: new StringField({ initial: "" }),
-            type: new StringField({ initial: "" }),
           }),
         }),
         { initial: [] }
